@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PitchPerfect — Offline speaking practice for Android</title>
+<meta name="description" content="Rehearse interviews, vivas and pitches with live cues on pace, pauses and posture. An offline Android speaking coach in development for Indian students.">
+<meta property="og:title" content="PitchPerfect — Speak like you mean it.">
+<meta property="og:description" content="Meet the offline speaking coach for Android from Team Honey Potato.">
+<meta property="og:image" content="/speaker.jpg">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap">
+<a class="brand" href="#"><img width="39" height="39" src="favicon.svg" alt="">PitchPerfect</a>
+<nav><a href="#how">How it works</a><a href="#features">Features</a><a href="#faq">FAQ</a></nav>
+<a class="button dark" href="#updates">Get updates ↗</a>
+</header>
+<main>
+<section class="wrap hero">
+<div class="intro">
+<h1>Speak like you<br><span>mean it.</span></h1>
+<p>Practise for campus interviews, vivas and pitches with live feedback on your pace, pauses and posture. All offline, on your Android phone.</p>
+<div class="actions"><a class="button gold" href="#how">How it works <b>↓</b></a><button id="play"><span aria-hidden="true">▶</span> Preview session</button></div>
+</div>
+<div class="stage" role="img" aria-label="Concept preview showing a student rehearsing at 135 words per minute with a good posture cue">
+<div class="sun"></div>
+<div class="phone"><div class="timer">● &nbsp;00:43</div>
+<div class="panel"><div id="wave"></div><strong>Keep this pace</strong><small>Interview practice &nbsp; · &nbsp; 01:30</small></div></div>
+<div class="note posture"><svg viewBox="0 0 44 44"><circle cx="22" cy="10" r="7"/><path d="M5 39v-6q0-12 17-12t17 12v6M13 31v8m18-8v8M3 39h38"/></svg>Good<br>posture!</div>
+<div class="note pace"><svg viewBox="0 0 44 38"><path d="M3 32a20 20 0 1 1 38 0M22 26l11-12M7 16l4 3m11-12v5"/><circle cx="22" cy="26" r="2"/></svg>Pace<br><strong>135 wpm</strong><small>✓ &nbsp; On track</small></div>
+<i class="rays"></i><i class="rays second"></i>
+</div>
+</section>
+<section id="how"><div class="wrap steps">
+<h2>How it works</h2>
+<article><h3>Set up</h3>Choose a prompt and prop up your phone. Sit comfortably to set your posture baseline.</article>
+<article><h3>Speak naturally</h3>See one cue at a time as you rehearse, like “Slow down a little.”</article>
+<article><h3>Review and retry</h3>Find the exact moment you rushed or paused. Try the same answer again.</article>
+</div></section>
+<section class="wrap split" id="features">
+<div><h2>What the coach<br>picks up</h2><p>Designed for the way Indian students speak, including when you switch languages mid-answer.</p></div>
+<div>
+<h3>Pace and pauses</h3><p>Spot a rushed introduction or a long silence between ideas on your session timeline.</p>
+<h3>Possible fillers</h3><p>Review repeated words in context. We’re exploring Hinglish cues for words like “matlab” and “toh” that can also carry meaning.</p>
+<h3>Changes in posture</h3><p>The front camera checks for sustained changes from your starting position. If the view is unclear, posture cues pause.</p>
+</div></section>
+<section class="wrap split" id="faq"><h2>Questions</h2><div>
+<details open><summary>Can I download PitchPerfect?</summary><p>It’s a concept for the iQOO Builders Cup. The first Android prototype is planned. The session shown here is illustrative.</p></details>
+<details><summary>Will I need internet access?</summary><p>After setup, the plan is to run speech and posture analysis on your phone. Only event summaries will be saved by default. Saving clips will be optional.</p></details>
+<details><summary>Can I practise without the camera?</summary><p>Yes. Audio-only practice is planned for pace, pauses and possible fillers.</p></details>
+<details><summary>Will practice be free?</summary><p>We plan to keep live coaching, review and local history free. Extra drills and reports may be paid.</p></details>
+</div></section>
+<section id="updates"><h2>Follow the Android build</h2><p>On GitHub, choose Watch → Custom → Releases to get launch updates.</p><a class="button dark" href="https://github.com/ryanfer123/PitchPerfect">Open GitHub ↗</a></section>
+</main>
+<footer class="wrap">PitchPerfect by Team Honey Potato <a href="#">Back to top ↑</a></footer>
+<dialog aria-label="Session preview"><form method="dialog"><button aria-label="Close preview">×</button></form>
+<div id="preview"><small>CONCEPT PREVIEW &nbsp; / &nbsp; INTERVIEW</small><h2>Tell me about yourself.</h2><p>Set your phone at eye level and sit comfortably.</p><button class="gold">Next →</button></div></dialog>
+<script src="app.js"></script>
+</body></html>
