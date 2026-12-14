@@ -269,3 +269,6 @@ em svg{animation:draw .65s .16s both}
 @media(prefers-reduced-motion:no-preference){
 #screen blockquote:not([hidden]){animation:enter .25s ease-out}
 }
+
+.study .scale{border-top:1px solid #17171155;padding-top:20px}
+.study a{margin-top:8px}
