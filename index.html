@@ -7,8 +7,8 @@
 <meta name="description" content="Rehearse interviews, vivas and pitches with live cues on pace, pauses and posture. An offline Android speaking coach in development for Indian students.">
 <meta property="og:title" content="PitchPerfect — Speak like you mean it.">
 <meta property="og:description" content="Meet the offline speaking coach for Android from Team Honey Potato.">
-<meta property="og:image" content="/speaker.jpg">
-<link rel="icon" href="/favicon.svg">
+<meta property="og:image" content="https://pitchperfect-mu.vercel.app/poster.jpg">
+<link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -21,8 +21,8 @@
 <section class="wrap hero">
 <div class="intro">
 <h1>Speak like you<br><span>mean it.</span></h1>
-<p>Practise for campus interviews, vivas and pitches with live feedback on your pace, pauses and posture. All offline, on your Android phone.</p>
-<div class="actions"><a class="button gold" href="#how">How it works <b>↓</b></a><button id="play"><span aria-hidden="true">▶</span> Preview session</button></div>
+<p>Practise for campus interviews, vivas and pitches with live feedback on your pace, pauses and posture. Designed to work offline on Android.</p>
+<div class="actions"><a class="button gold" href="#how">How it works <b>↓</b></a><button id="watch" aria-haspopup="dialog"><span aria-hidden="true">▶</span> Watch video</button></div>
 </div>
 <div class="stage" role="img" aria-label="Concept preview showing a student rehearsing at 135 words per minute with a good posture cue">
 <div class="sun"></div>
@@ -35,12 +35,12 @@
 </section>
 <section id="how"><div class="wrap steps">
 <h2>How it works</h2>
-<article><h3>Set up</h3>Choose a prompt and prop up your phone. Sit comfortably to set your posture baseline.</article>
-<article><h3>Speak naturally</h3>See one cue at a time as you rehearse, like “Slow down a little.”</article>
-<article><h3>Review and retry</h3>Find the exact moment you rushed or paused. Try the same answer again.</article>
+<article><h3>Set up</h3>Choose a prompt and prop up your phone. Sit comfortably to set your posture baseline.<svg aria-hidden="true" viewBox="0 0 72 54"><path d="M15 49h42M36 48V36M26 36h20M20 28V10q0-5 5-5h22q5 0 5 5v18q0 5-5 5H25q-5 0-5-5Z"/><path stroke="var(--gold)" d="M31 25q0-6 5-6t5 6M39 14a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg></article>
+<article><h3>Speak naturally</h3>See one cue at a time as you rehearse, like “Slow down a little.”<svg aria-hidden="true" viewBox="0 0 72 54"><path d="M4 38V10h64v28H38l-9 9v-9Z"/><path stroke="var(--gold)" d="M16 22v4m5-8v12m5-10v8m5-13v18m5-21v24m5-16v8m5-12v16m5-13v10m5-7v4"/></svg></article>
+<article><h3>Review and retry</h3>Find the exact moment you rushed or paused. Try the same answer again.<svg aria-hidden="true" viewBox="0 0 72 54"><path d="M10 49V38h10v11zm19 0V30h10v19zm19 0V20h10v29z"/><path stroke="var(--gold)" d="M7 29Q37 25 58 5M47 5h11v11"/></svg></article>
 </div></section>
 <section class="wrap split" id="features">
-<div><h2>What the coach<br>picks up</h2><p>Designed for the way Indian students speak, including when you switch languages mid-answer.</p></div>
+<div><h2>What the coach<br>picks up</h2><p>Designed for the way Indian students speak, including when you switch languages mid-answer.</p><button id="play" aria-haspopup="dialog">Preview a session →</button></div>
 <div>
 <h3>Pace and pauses</h3><p>Spot a rushed introduction or a long silence between ideas on your session timeline.</p>
 <h3>Possible fillers</h3><p>Review repeated words in context. We’re exploring Hinglish cues for words like “matlab” and “toh” that can also carry meaning.</p>
@@ -54,8 +54,9 @@
 </div></section>
 <section id="updates"><h2>Follow the Android build</h2><p>On GitHub, choose Watch → Custom → Releases to get launch updates.</p><a class="button dark" href="https://github.com/ryanfer123/PitchPerfect">Open GitHub ↗</a></section>
 </main>
+<dialog id="film" aria-label="PitchPerfect concept video"><form method="dialog"><button autofocus aria-label="Close video">×</button></form><video controls playsinline preload="none" poster="poster.jpg" src="PitchPerfect.mp4" aria-label="PitchPerfect concept walkthrough with instrumental music and on-screen text"></video></dialog>
 <footer class="wrap">PitchPerfect by Team Honey Potato <a href="#">Back to top ↑</a></footer>
-<dialog aria-label="Session preview"><form method="dialog"><button aria-label="Close preview">×</button></form>
-<div id="preview"><small>CONCEPT PREVIEW &nbsp; / &nbsp; INTERVIEW</small><h2>Tell me about yourself.</h2><p>Set your phone at eye level and sit comfortably.</p><button class="gold">Next →</button></div></dialog>
+<dialog id="session" aria-label="Session preview"><form method="dialog"><button aria-label="Close preview">×</button></form>
+<div id="preview" aria-live="polite"><small>CONCEPT PREVIEW &nbsp; / &nbsp; INTERVIEW</small><h2>Tell me about yourself.</h2><p>Set your phone at eye level and sit comfortably.</p><button class="gold">Next →</button></div></dialog>
 <script src="app.js"></script>
 </body></html>
