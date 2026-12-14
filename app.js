@@ -59,8 +59,8 @@ chooseMoment(0)
 
 // A scripted rehearsal. No media capture or upload.
 const screenView = document.querySelector('#screen')
-const prompts = ['Tell me about yourself.', 'Explain your project.', 'Pitch your idea in 90 seconds.']
-let topic = 0
+const prompts = ['Tell me about yourself.', 'Explain your project. What did you find?', 'Pitch your idea in 90 seconds.']
+let topic = 1
 let camera = true
 let elapsed = 0
 let timer
