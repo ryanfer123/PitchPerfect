@@ -13,6 +13,7 @@ for (const link of document.querySelectorAll('.watch')) {
   link.addEventListener('click', e => {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !film.showModal) return
     e.preventDefault()
+    pauseInterview()
     film.showModal()
     const frame = document.createElement('iframe')
     frame.title = 'PitchPerfect | iQOO Builders Cup submission'
@@ -91,6 +92,113 @@ for (const modal of [dialog, film]) {
   })
 }
 
+// A self-guided exercise. Only the clock and selected questions live in memory.
+const rounds = [
+  {
+    name: 'HR',
+    questions: [
+      ['Tell me about yourself and why you want this role.', 'Connect one thing you’ve done to one thing the role needs.'],
+      ['Which experience best shows you’re ready for that responsibility?', 'Pick one example. Explain your part and what changed.']
+    ],
+    check: 'Did you connect a specific example to the job? Try again with the most relevant detail first.'
+  },
+  {
+    name: 'Technical',
+    questions: [
+      ['Walk me through a technical decision you made on a project.', 'Explain the constraint, the alternatives and why you chose one.'],
+      ['What would you change if ten times as many people used it?', 'Name the first bottleneck you’d check and how you’d test it.']
+    ],
+    check: 'Could a teammate explain your trade-off back to you? Include one drawback of your choice.'
+  },
+  {
+    name: 'Behavioural',
+    questions: [
+      ['Tell me about a time you disagreed with a teammate.', 'Set the scene briefly. Spend most of your answer on what you did.'],
+      ['What would your teammate say you could have done differently?', 'Describe their perspective and one thing you’d change next time.']
+    ],
+    check: 'Did you describe your own actions and what you learnt? Try again using one moment from the conversation.'
+  }
+]
+const roundButtons = [...document.querySelectorAll('[data-round]')]
+const timerControl = document.querySelector('#timer-control')
+const advance = document.querySelector('#advance')
+const clockRow = document.querySelector('.clock-row')
+const timerStatus = document.querySelector('#timer-status')
+const roundTime = 45000
+let round = 0
+let turn = 0
+let left = roundTime
+let endTime = 0
+let intervalId = null
+
+function paintTime() {
+  document.querySelector('#remaining').textContent = '0:' + String(Math.ceil(left/1000)).padStart(2, '0')
+  document.querySelector('#time-arc').style.strokeDashoffset = String(1-left/roundTime)
+}
+function stopClock(reset = false) {
+  clearInterval(intervalId)
+  intervalId = null
+  if (reset) left = roundTime
+  timerControl.textContent = !left ? 'Try again' : left === roundTime ? 'Start timer' : 'Resume'
+  timerStatus.textContent = reset ? '' : left ? 'Timer paused' : 'Time is up. Finish your thought at your own pace.'
+  clockRow.classList.toggle('finished', !left)
+  paintTime()
+}
+function refreshClock() {
+  left = Math.max(0, endTime - performance.now())
+  if (!left) stopClock()
+  else paintTime()
+}
+timerControl.onclick = () => {
+  if (intervalId !== null) {
+    refreshClock()
+    stopClock()
+    return
+  }
+  if (!left) stopClock(true)
+  endTime = performance.now() + left
+  intervalId = setInterval(refreshClock, 100)
+  timerControl.textContent = 'Pause'
+  timerStatus.textContent = 'Timer running'
+}
+document.querySelector('#restart').onclick = () => stopClock(true)
+function showTurn() {
+  stopClock(true)
+  const item = rounds[round]
+  const done = turn === item.questions.length
+  const [prompt, cue] = done ? ['How did that feel?', item.check] : item.questions[turn]
+  roundButtons.forEach((button,i) => button.setAttribute('aria-pressed', String(i===round)))
+  document.querySelector('#round-name').textContent = item.name + ' interview'
+  document.querySelector('#turn').textContent = done ? 'Self-check' : 'Question ' + (turn+1) + ' of 2'
+  const heading = document.querySelector('#ask')
+  heading.textContent = prompt
+  document.querySelector('#cue').textContent = cue
+  clockRow.hidden = done
+  advance.firstChild.textContent = ['Ask a follow-up ', 'Show self-check ', 'Repeat this round '][turn]
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && heading.animate) {
+    heading.animate([{opacity:.2,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:220,easing:'ease-out'})
+  }
+}
+roundButtons.forEach((button,i) => button.onclick = () => {
+  if (round === i) return
+  round = i
+  turn = 0
+  showTurn()
+})
+advance.onclick = () => {
+  turn = (turn + 1) % 3
+  showTurn()
+}
+function pauseInterview() {
+  if (intervalId !== null) {
+    refreshClock()
+    stopClock()
+  }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) pauseInterview() })
+window.addEventListener('pagehide', pauseInterview)
+
+
 const moments = [
   [43, 'Slow down a little.', 'Take a breath before the main point. Give the listener time to follow it.'],
   [58, 'Does “matlab” add meaning?', 'Try the line with and without “matlab”. Keep it if it helps explain your point.'],
@@ -99,8 +207,8 @@ const moments = [
 
 // A scripted rehearsal. No media capture or upload.
 const screenView = document.querySelector('#screen')
-const prompts = ['Tell me about yourself.', 'Explain your project. What did you find?', 'Pitch your idea in 90 seconds.']
-let topic = 1
+const prompts = ['Tell me about yourself. Why this role?', 'Explain your project. What did you find?', 'Pitch your idea in 90 seconds.']
+let topic = 0
 let camera = true
 let elapsed = 0
 let timer
@@ -206,6 +314,7 @@ screenView.addEventListener('click',e=>{
   }
 })
 document.querySelectorAll('.launch').forEach(b=>b.onclick=()=>{
+  pauseInterview()
   dialog.showModal()
   setup()
 })
@@ -219,7 +328,7 @@ const reveal=window.IntersectionObserver && new IntersectionObserver(entries=>{
     reveal.unobserve(entry.target)
   }
 })
-document.querySelectorAll('article,.context,.exercise,.split h2,.device,.study li,.study h2').forEach((el,i)=>{
+document.querySelectorAll('article,.context,.desk,.brief h2,.exercise,.split h2,.device,.study li,.study h2').forEach((el,i)=>{
   el.style.setProperty('--delay',(i%3)*65+'ms')
   if (reveal) reveal.observe(el)
 })

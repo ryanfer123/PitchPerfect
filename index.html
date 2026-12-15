@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PitchPerfect | Speaking practice for Indian students</title>
-<meta name="description" content="See Team Honey Potato’s Smart Education pitch for the iQOO Builders Cup. Try a scripted viva exercise and see how we plan to test on-device coaching.">
+<title>PitchPerfect | Mock interviews, placements and viva practice</title>
+<meta name="description" content="See Team Honey Potato’s Smart Education pitch for the iQOO Builders Cup. Try HR, technical and behavioural interview questions or practise a project viva.">
 <meta name="theme-color" content="#ffda21">
 <meta property="og:title" content="PitchPerfect | Speak with confidence.">
-<meta property="og:description" content="A personal speaking coach for vivas, presentations and campus interviews. Watch the iQOO Builders Cup pitch.">
+<meta property="og:description" content="Practise job interviews, campus placements and vivas with PitchPerfect. Watch the iQOO Builders Cup pitch.">
 <meta property="og:image" content="https://pitchperfect-mu.vercel.app/poster.jpg">
 <link rel="icon" href="favicon.svg">
 <link rel="preload" as="font" type="font/woff2" href="fonts/dm.woff2" crossorigin>
@@ -18,15 +18,15 @@
 <div id="progress" aria-hidden="true"></div>
 <header><div class="wrap bar">
 <a class="brand" href="#top"><img width="40" height="40" src="favicon.svg" alt=""><span>PitchPerfect</span></a>
-<nav aria-label="Main"><a href="#problem">The problem</a><a href="#practice">Try a drill</a><a href="#iqoo">Why iQOO</a><a href="#plan">Test plan</a></nav>
+<nav aria-label="Main"><a href="#problem">The problem</a><a href="#interviews">Interviews</a><a href="#practice">Viva drill</a><a href="#iqoo">Why iQOO</a><a href="#plan">Test plan</a></nav>
 <a class="button dark watch" href="https://youtu.be/hpBizwIT4NI" aria-haspopup="dialog"><i class="triangle" aria-hidden="true"></i>Watch pitch</a>
 </div></header>
 <main>
 <section class="wrap hero">
 <div class="intro">
 <h1>Speak with<br><em>confidence.<svg aria-hidden="true" viewBox="0 0 500 38" preserveAspectRatio="none"><path d="M3 26 Q130 8 260 8 T490 18 L482 20 497 27 455 24 Q262 17 6 36Z"/><path d="M8 22Q200 -7 495 15" stroke="currentColor" stroke-width="3" fill="none"/></svg></em></h1>
-<p>A phone coach for vivas and placement interviews. If you rush your answer, PitchPerfect would flag the exact line to practise again.</p>
-<div class="actions"><a class="button gold watch" id="watch" href="https://youtu.be/hpBizwIT4NI" aria-haspopup="dialog"><i class="triangle" aria-hidden="true"></i>Watch our pitch <small>0:57</small></a><button class="launch text" aria-haspopup="dialog">Try demo <span aria-hidden="true">↗</span></button></div>
+<p>Practise job interviews, campus placements and vivas. Answer aloud and try a follow-up.</p>
+<div class="actions"><a class="button gold watch" id="watch" href="https://youtu.be/hpBizwIT4NI" aria-haspopup="dialog"><i class="triangle" aria-hidden="true"></i>Watch our pitch <small>0:57</small></a><a class="text interview-link" href="#interviews">Try an interview <span aria-hidden="true">↓</span></a></div>
 </div>
 <div class="stage">
 <svg class="rays" aria-hidden="true" viewBox="0 0 80 76"><path pathLength="1" d="M32 65 7 57M45 46 13 10M63 33 56 4"/></svg>
@@ -39,7 +39,7 @@
 <div class="wrap evidence">
 <div class="context">
 <h2 id="problem-title">You built it.<br>Can you <em>explain it?</em></h2>
-<p>It’s the night before your project viva. You’ve read the slides ten times. Who can tell you if you’re rushing the one line that matters?</p>
+<p>In a viva, you explain what your team built. In an interview, the next question is often harder. “What did you personally contribute?”</p>
 </div>
 <div class="data">
 <article>
@@ -54,14 +54,38 @@
 <article>
 <h3>Why start with a phone?</h3>
 <strong>85.5<span>%</span></strong>
-<p>of Indian households had at least one smartphone in early 2025. A phone can double as a rehearsal space, even when a teacher isn’t available.</p>
+<p>of Indian households had at least one smartphone in early 2025. A phone can double as a rehearsal space, even when there’s nobody around to run a mock interview.</p>
 <div class="sources"><a href="https://www.pib.gov.in/Pressreleaseshare.aspx?PRID=2132330&amp;lang=2&amp;reg=48">NSO Telecom Survey 2025 ↗</a></div>
 </article>
 </div>
 </div></section>
+<section class="wrap interviews" id="interviews" aria-labelledby="interview-heading">
+<div class="brief">
+<h2 id="interview-heading">Try a mock<br><em>interview.</em></h2>
+<p>Pick a round for your first placement or your next job. Answer both questions at your own pace or use the 45-second timer.</p>
+<div class="rounds" role="group" aria-label="Interview round">
+<button data-round="0" aria-pressed="true">HR</button>
+<button data-round="1" aria-pressed="false">Technical</button>
+<button data-round="2" aria-pressed="false">Behavioural</button>
+</div>
+<p class="privacy">Scripted questions. No recording or scoring.</p>
+</div>
+<div class="desk">
+<div class="desk-bar"><b id="round-name">HR interview</b><span id="turn">Question 1 of 2</span></div>
+<h3 id="ask" aria-live="polite">Tell me about yourself and why you want this role.</h3>
+<p id="cue">Connect one thing you’ve done to one thing the role needs.</p>
+<div class="clock-row">
+<span class="dial" role="timer" aria-label="Time remaining"><svg viewBox="0 0 88 88" aria-hidden="true"><circle cx="44" cy="44" r="40"/><circle id="time-arc" cx="44" cy="44" r="40" pathLength="1"/></svg><span id="remaining">0:45</span></span>
+<button class="dark" id="timer-control">Start timer</button>
+<button class="text" id="restart">Reset</button>
+</div>
+<div id="timer-status" class="sr" role="status"></div>
+<div class="turn-actions"><button id="advance">Ask a follow-up <span aria-hidden="true">→</span></button></div>
+</div>
+</section>
 <section class="wrap split" id="practice">
 <div><h2>Where would<br>you <em>pause?</em></h2>
-<p>Read the sample aloud. Tap a pause mark to see what it emphasises, then try the line again.</p>
+<p>Read a sample viva or interview answer aloud. Tap a pause mark to see what it emphasises, then try the line again.</p>
 <p class="note">Scripted exercise. Your microphone stays off.</p>
 </div>
 <div class="exercise">
@@ -87,7 +111,7 @@
 </div></div></section>
 <section class="wrap study" id="plan">
 <div><h2>Would the<br>cue <em>help?</em></h2>
-<p>We plan to invite 20 students at an Indian college to try this. We haven’t measured student outcomes yet.</p></div>
+<p>We plan to start with 20 students at an Indian college and a project viva. We’d test interview answers separately. We haven’t measured outcomes yet.</p></div>
 <ol>
 <li><h3>Ask one viva question</h3><p>Each student would answer the same project question twice. We’d record both attempts with permission.</p></li>
 <li><h3>Change just one thing</h3><p>We’d randomly assign half the students a coaching cue. The other half would have the same time to practise without one.</p></li>
@@ -97,6 +121,7 @@
 <div><h2>FAQs</h2><p>About PitchPerfect and our plans.</p></div>
 <div>
 <details><summary>Can I try PitchPerfect?</summary><p>The <button class="launch text" aria-haspopup="dialog">interactive demo</button> walks you through a scripted interview, viva or pitch. It uses no camera or microphone and needs no account. There’s no public Android download.</p></details>
+<details><summary>Can I practise for a job interview?</summary><p>Yes. Pick an <a href="#interviews">interview round</a> and take up to 45 seconds per question, or skip the timer. You’ll get a scripted follow-up and a prompt to review your own answer. The site doesn’t listen to you or predict hiring outcomes.</p></details>
 <details><summary>Why use this instead of a voice recorder?</summary><p>With a recording you have to find the tricky part yourself. Our idea is to take you straight to that sentence, suggest one change and let you retry it. If the same pattern keeps coming up, the coach would use it to plan your next warm-up.</p></details>
 <details><summary>Would I need the camera or internet?</summary><p>We’re designing the core drills to work on the phone after setup. Audio alone can cover pace, fillers and pauses. Posture cues would need the camera. The pitch video uses YouTube.</p></details>
 <details><summary>What would you measure on the phone?</summary><p>Our targets for the iQOO 16 are at least 10 camera frames analysed per second, a delay under 500 ms for 95% of cues and peak app memory below 750 MB. We’ll also track heat during a rehearsal. These are targets we still need to test.</p></details>
@@ -105,7 +130,7 @@
 </main>
 <footer><div class="wrap bar">
 <a class="brand" href="#top"><img width="34" height="34" src="favicon.svg" alt="">PitchPerfect</a>
-<nav aria-label="Footer"><a href="#problem">The problem</a><a href="#practice">Try a drill</a><a href="#iqoo">Why iQOO</a><a href="#plan">Test plan</a><a href="#faq">FAQs</a></nav>
+<nav aria-label="Footer"><a href="#problem">The problem</a><a href="#interviews">Interviews</a><a href="#practice">Viva drill</a><a href="#iqoo">Why iQOO</a><a href="#plan">Test plan</a><a href="#faq">FAQs</a></nav>
 <span>Team Honey Potato · Smart Education</span>
 </div></footer>
 <dialog id="film" aria-label="PitchPerfect submission video">
