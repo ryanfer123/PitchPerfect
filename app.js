@@ -13,7 +13,6 @@ for (const link of document.querySelectorAll('.watch')) {
   link.addEventListener('click', e => {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !film.showModal) return
     e.preventDefault()
-    stopSpeech()
     film.showModal()
     const frame = document.createElement('iframe')
     frame.title = 'PitchPerfect | iQOO Builders Cup submission'
@@ -25,81 +24,63 @@ for (const link of document.querySelectorAll('.watch')) {
 }
 film.addEventListener('close', () => player.replaceChildren())
 
-const examples = [
-  ['We built a study group app and by Friday thirty students had joined.',
-   'We built a study group app. By Friday, thirty students had joined.',
-   'Pause before the result. Give the listener time to take in the number.'],
-  ['We, um, matched students by course so they could, you know, study together.',
-   'We matched students by course so they could study together.',
-   'Drop “um” and “you know” here. The sentence still says exactly what you mean.'],
-  ['We did a survey and built an app and students said it was hard to find a study partner.',
-   'Students struggled to find a study partner. Our app matched them by course.',
-   'Start with the problem. Then explain what you built to solve it.']
+// Illustrative copy only. There is no voice capture, scoring or generated audio.
+const questions = [
+  {
+    topic: 'Project viva',
+    prompt: 'What problem did your project solve?',
+    parts: ['Students', 'missed the last bus,', 'so we built a live timetable.'],
+    tips: ['A pause here draws attention to who had the problem. Try keeping “students missed the last bus” together instead.',
+      'This separates the problem from your solution. Leave a beat before “so we built”.']
+  },
+  {
+    topic: 'Placement interview',
+    prompt: 'What did you contribute to the team?',
+    parts: ['I tested the app on older phones', 'and found', 'a bug in the login screen.'],
+    tips: ['Give your task a moment to land. Then tell the interviewer what you found.',
+      'A pause after “found” builds suspense. For a direct answer, try keeping “found a bug” together.']
+  },
+  {
+    topic: 'Class presentation',
+    prompt: 'What did you learn from the survey?',
+    parts: ['We expected longer library hours to matter most,', 'but students', 'wanted quieter study spaces.'],
+    tips: ['Pause just before “but” to signal that the survey surprised you.',
+      'This stresses “students”. To draw attention to the contrast, try a pause before “but” instead.']
+  }
 ]
-const skills = [...document.querySelectorAll('.skills button')]
-const samples = [...document.querySelectorAll('.sample')]
-const synth = window.speechSynthesis
-const voiceStatus = document.querySelector('#voice')
-const caption = voiceStatus.textContent
-let skill = 0
-let playing
-let watchdog
-function stopSpeech(message = caption) {
-  clearTimeout(watchdog)
-  voiceStatus.textContent = message
-  if (!playing) return
-  const button = playing
-  playing = null
-  button.classList.remove('playing')
-  button.setAttribute('aria-label', 'Play ' + button.querySelector('b').textContent)
-  synth.cancel()
-}
-function chooseSkill(index) {
-  stopSpeech()
-  skill = index
-  skills.forEach((b,i) => b.setAttribute('aria-pressed', String(i === skill)))
-  samples.forEach((b,i) => {
-    b.querySelector('.line').textContent = examples[index][i]
-    b.setAttribute('aria-label', 'Play ' + b.querySelector('b').textContent)
+const answer = document.querySelector('#answer')
+const feedback = document.querySelector('#feedback')
+const instruction = feedback.textContent
+let questionIndex = 0
+function showQuestion(offset) {
+  questionIndex = (questionIndex + offset + questions.length) % questions.length
+  const question = questions[questionIndex]
+  document.querySelector('#scenario').textContent = question.topic
+  document.querySelector('#count').textContent = (questionIndex + 1) + ' / ' + questions.length
+  document.querySelector('#question').textContent = question.prompt
+  feedback.textContent = instruction
+  answer.replaceChildren()
+  question.parts.forEach((text, i) => {
+    if (i) {
+      const pause = document.createElement('button')
+      pause.setAttribute('aria-label', 'Pause before “' + text + '”')
+      pause.setAttribute('aria-pressed', 'false')
+      pause.onclick = () => {
+        const select = pause.getAttribute('aria-pressed') !== 'true'
+        answer.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === pause && select)))
+        feedback.textContent = select ? question.tips[i-1] : instruction
+      }
+      answer.append(' ', pause, ' ')
+    }
+    answer.append(text)
   })
-  document.querySelector('#feedback').textContent = examples[index][2]
-  if (!synth) voiceStatus.textContent = unavailable
+  if (offset && !matchMedia('(prefers-reduced-motion: reduce)').matches && answer.animate) {
+    answer.animate([{opacity:0,transform:'translateX('+offset*12+'px)'},{opacity:1,transform:'translateX(0)'}],{duration:210,easing:'ease-out'})
+  }
 }
-const unavailable = 'Voice playback is unavailable here. Read the two examples aloud instead.'
-skills.forEach((b,i) => b.onclick = () => chooseSkill(i))
-chooseSkill(0)
-samples.forEach((button, index) => {
-  const sound = button.querySelector('.sound')
-  for (let j = 0; j < 68; j++) {
-    const bar = document.createElement('i')
-    bar.style.height = (12 + Math.abs(Math.cos(j * 4.3)) * (26 + 59 * Math.cos(j * .17 + index)**2)) + '%'
-    bar.style.animationDelay = -j * 0.14 + 's'
-    sound.append(bar)
-  }
-  if (!synth) { button.disabled = true; return }
-  button.onclick = () => {
-    const same = playing === button
-    stopSpeech()
-    if (same) return
-    const utterance = new SpeechSynthesisUtterance(examples[skill][index])
-    utterance.lang = 'en-IN'
-    const voice = synth.getVoices().find(v => /^en[-_]IN$/i.test(v.lang))
-    if (voice) utterance.voice = voice
-    utterance.rate = skill === 0 && index === 0 ? 1.26 : 0.94
-    playing = button
-    const name = button.querySelector('b').textContent
-    button.setAttribute('aria-label', 'Stop ' + name)
-    button.classList.add('playing')
-    voiceStatus.textContent = 'Playing · ' + name
-    const finish = msg => { if (playing === button && button.speech === utterance) stopSpeech(msg) }
-    button.speech = utterance
-    utterance.onend = () => finish()
-    utterance.onerror = () => finish(unavailable)
-    watchdog = setTimeout(() => finish(unavailable), 15000)
-    synth.speak(utterance)
-  }
-})
-window.addEventListener('pagehide', () => stopSpeech())
+showQuestion(0)
+document.querySelector('#prev').onclick = () => showQuestion(-1)
+document.querySelector('#next').onclick = () => showQuestion(1)
 
 for (const modal of [dialog, film]) {
   modal.addEventListener('click', event => {
@@ -111,9 +92,9 @@ for (const modal of [dialog, film]) {
 }
 
 const moments = [
-  [43, 'Slow down a little.', 'You jumped from 135 to 178 words per minute. Pause before you explain what your project achieved.'],
-  [58, 'Did you need “matlab” here?', 'You said “matlab” twice before describing the result. Try the sentence without it. Keep it if it helps explain your point.'],
-  [72, 'Settle back in your seat.', 'You leaned closer to the camera for several seconds. Return to your starting position and try the closing line again.']
+  [43, 'Slow down a little.', 'Take a breath before the main point. Give the listener time to follow it.'],
+  [58, 'Does “matlab” add meaning?', 'Try the line with and without “matlab”. Keep it if it helps explain your point.'],
+  [72, 'Check your posture.', 'Settle into a comfortable position before your closing line.']
 ]
 
 // A scripted rehearsal. No media capture or upload.
@@ -144,11 +125,11 @@ function setup() {
     <div class="topics">${['Interview','Viva','Pitch'].map((t,i)=>`<button data-topic="${i}" aria-pressed="${i===topic}">${t}<small>90 sec</small></button>`).join('')}</div>
     <label><input type="checkbox" ${camera?'checked':''}> Include posture cues</label>
     <p>Simulated examples only. Your camera and microphone stay off.</p>
-    <button class="gold" data-do="begin">Start practice →</button>`, 'setup')
+    <button class="gold" data-do="begin">Start demo →</button>`, 'setup')
 }
 function rehearsal(start=0) {
   elapsed=start
-  events = [[0,'Find your starting position',camera?'Sit comfortably at eye level.':'Audio only · Take a breath.'],[8,'Keep this pace','135 words per minute'],...moments.slice(0,camera?3:2),[82,'Finish your thought','Leave a beat after your last word.']]
+  events = [[0,'Find your starting position',camera?'Sit comfortably at eye level.':'Take a breath before you begin.'],[8,'Start with one idea','Leave room for a pause.'],...moments.slice(0,camera?3:2),[82,'Finish your thought','Leave a beat after your last word.']]
   if(!camera) events[0][1]='Ready to speak?'
   renderScreen(`
     <div class="prompt">${prompts[topic]}</div>
@@ -168,7 +149,7 @@ function tick() {
   const heading=screenView.querySelector('h3')
   if(heading.textContent!==current[1]){
     heading.textContent=current[1]
-    screenView.querySelector('p').textContent=({43:'178 wpm · Pause before the result.',58:'Review this word in context.',72:'Return to your starting position.'})[current[0]]||current[2]
+    screenView.querySelector('p').textContent=({43:'Pause before the main point.',58:'Review this word in context.',72:'Relax your shoulders.'})[current[0]]||current[2]
   }
 }
 function resume(){
@@ -182,7 +163,7 @@ function resume(){
 function review(index=0){
   const seen=moments.slice(0,camera?3:2).filter(e=>e[0]<=elapsed)
   selected=index
-  renderScreen(`<small>${stamp(elapsed)} &nbsp; / &nbsp; Sample results</small>
+  renderScreen(`<small>${stamp(elapsed)} &nbsp; / &nbsp; Scripted cues</small>
     <h2>Session <em>review</em></h2>
     ${seen.length?`<div class="results">${seen.map((e,i)=>`<button data-event="${i}" aria-pressed="${i===index}">${stamp(e[0])} &nbsp; ${['Pace','Fillers','Posture'][i]}</button>`).join('')}</div>
     <p aria-live="polite">${seen[selected][2]}</p>
@@ -225,7 +206,6 @@ screenView.addEventListener('click',e=>{
   }
 })
 document.querySelectorAll('.launch').forEach(b=>b.onclick=()=>{
-  stopSpeech()
   dialog.showModal()
   setup()
 })
@@ -233,15 +213,15 @@ document.querySelector('#exit').onclick=()=>dialog.close()
 dialog.addEventListener('close',stop)
 
 const motion=matchMedia('(prefers-reduced-motion: no-preference)')
-const reveal=new IntersectionObserver(entries=>{
+const reveal=window.IntersectionObserver && new IntersectionObserver(entries=>{
   for (const entry of entries) if(entry.isIntersecting){
     entry.target.classList.add('in-view')
     reveal.unobserve(entry.target)
   }
 })
-document.querySelectorAll('article,.compare,.split h2,.device').forEach((el,i)=>{
+document.querySelectorAll('article,.context,.exercise,.split h2,.device,.study li,.study h2').forEach((el,i)=>{
   el.style.setProperty('--delay',(i%3)*65+'ms')
-  reveal.observe(el)
+  if (reveal) reveal.observe(el)
 })
 const progress=document.querySelector('#progress')
 const stage=document.querySelector('.stage')
@@ -262,11 +242,24 @@ paintScroll()
 
 function drill(){
   const lines=[
-    ['Pause before the result.', 'We built a study group app.', 'By Friday, thirty students had joined.'],
+    ['Pause before the result.', 'We built a study group app.', 'Students could find a study partner by course.'],
     ['Try the sentence without the filler.', '“Matlab, we matched students by course.”', 'We matched students by course.'],
     ['Sit back and look at the camera.', 'Relax your shoulders. Say the closing line at your usual pace.', 'Now every new student can find a study partner.']
   ]
-  const [title,first,last]=lines[selected]
+  const alternatives = [
+    [
+      ['Pause before the example.', 'I enjoy solving everyday problems.', 'Last term I organised a book exchange.'],
+      ['Try the sentence without the filler.', '“Matlab, I enjoy working with people.”', 'I enjoy working with people.'],
+      ['Take a comfortable stance.', 'Let your shoulders relax.', 'I’d like to bring that experience to this team.']
+    ],
+    lines,
+    [
+      ['Pause before your idea.', 'The last campus bus is easy to miss.', 'Our app shows when it will arrive.'],
+      ['Try the sentence without the filler.', '“Matlab, the bus timings change every day.”', 'The bus timings change every day.'],
+      ['Check your posture.', 'Settle into a comfortable position.', 'We’d like to test it on one campus route.']
+    ]
+  ]
+  const [title,first,last]=alternatives[topic][selected]
   renderScreen(`<small>Practice drill &nbsp; / &nbsp; ${stamp(moments[selected][0])}</small>
     <h2>${title}</h2>
     <p>Read aloud at your own pace. This exercise doesn’t record you.</p>
