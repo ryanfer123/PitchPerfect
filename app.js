@@ -8,14 +8,98 @@ for (let i = 0; i < 27; i++) {
 
 const dialog = document.querySelector('#session')
 const film = document.querySelector('#film')
-const video = film.querySelector('video')
-document.querySelector('#watch').onclick = () => {
-  film.showModal()
-  video.play().catch(() => {
-    // Native controls allow a manual start if autoplay is blocked.
+const player = document.querySelector('#player')
+for (const link of document.querySelectorAll('.watch')) {
+  link.addEventListener('click', e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !film.showModal) return
+    e.preventDefault()
+    stopSpeech()
+    film.showModal()
+    const frame = document.createElement('iframe')
+    frame.title = 'PitchPerfect | iQOO Builders Cup submission'
+    frame.referrerPolicy = 'strict-origin-when-cross-origin'
+    frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'
+    frame.src = 'https://www.youtube-nocookie.com/embed/hpBizwIT4NI?autoplay=1&playsinline=1&rel=0'
+    player.replaceChildren(frame)
   })
 }
-film.addEventListener('close', () => video.pause())
+film.addEventListener('close', () => player.replaceChildren())
+
+const examples = [
+  ['We built a study group app and by Friday thirty students had joined.',
+   'We built a study group app. By Friday, thirty students had joined.',
+   'Pause before the result. Give the listener time to take in the number.'],
+  ['We, um, matched students by course so they could, you know, study together.',
+   'We matched students by course so they could study together.',
+   'Drop “um” and “you know” here. The sentence still says exactly what you mean.'],
+  ['We did a survey and built an app and students said it was hard to find a study partner.',
+   'Students struggled to find a study partner. Our app matched them by course.',
+   'Start with the problem. Then explain what you built to solve it.']
+]
+const skills = [...document.querySelectorAll('.skills button')]
+const samples = [...document.querySelectorAll('.sample')]
+const synth = window.speechSynthesis
+const voiceStatus = document.querySelector('#voice')
+const caption = voiceStatus.textContent
+let skill = 0
+let playing
+let watchdog
+function stopSpeech(message = caption) {
+  clearTimeout(watchdog)
+  voiceStatus.textContent = message
+  if (!playing) return
+  const button = playing
+  playing = null
+  button.classList.remove('playing')
+  button.setAttribute('aria-label', 'Play ' + button.querySelector('b').textContent)
+  synth.cancel()
+}
+function chooseSkill(index) {
+  stopSpeech()
+  skill = index
+  skills.forEach((b,i) => b.setAttribute('aria-pressed', String(i === skill)))
+  samples.forEach((b,i) => {
+    b.querySelector('.line').textContent = examples[index][i]
+    b.setAttribute('aria-label', 'Play ' + b.querySelector('b').textContent)
+  })
+  document.querySelector('#feedback').textContent = examples[index][2]
+  if (!synth) voiceStatus.textContent = unavailable
+}
+const unavailable = 'Voice playback is unavailable here. Read the two examples aloud instead.'
+skills.forEach((b,i) => b.onclick = () => chooseSkill(i))
+chooseSkill(0)
+samples.forEach((button, index) => {
+  const sound = button.querySelector('.sound')
+  for (let j = 0; j < 68; j++) {
+    const bar = document.createElement('i')
+    bar.style.height = (12 + Math.abs(Math.cos(j * 4.3)) * (26 + 59 * Math.cos(j * .17 + index)**2)) + '%'
+    bar.style.animationDelay = -j * 0.14 + 's'
+    sound.append(bar)
+  }
+  if (!synth) { button.disabled = true; return }
+  button.onclick = () => {
+    const same = playing === button
+    stopSpeech()
+    if (same) return
+    const utterance = new SpeechSynthesisUtterance(examples[skill][index])
+    utterance.lang = 'en-IN'
+    const voice = synth.getVoices().find(v => /^en[-_]IN$/i.test(v.lang))
+    if (voice) utterance.voice = voice
+    utterance.rate = skill === 0 && index === 0 ? 1.26 : 0.94
+    playing = button
+    const name = button.querySelector('b').textContent
+    button.setAttribute('aria-label', 'Stop ' + name)
+    button.classList.add('playing')
+    voiceStatus.textContent = 'Playing · ' + name
+    const finish = msg => { if (playing === button && button.speech === utterance) stopSpeech(msg) }
+    button.speech = utterance
+    utterance.onend = () => finish()
+    utterance.onerror = () => finish(unavailable)
+    watchdog = setTimeout(() => finish(unavailable), 15000)
+    synth.speak(utterance)
+  }
+})
+window.addEventListener('pagehide', () => stopSpeech())
 
 for (const modal of [dialog, film]) {
   modal.addEventListener('click', event => {
@@ -26,36 +110,11 @@ for (const modal of [dialog, film]) {
   })
 }
 
-const signal = document.querySelector('.signal')
-for (const height of [6,16,32,21,47,74,52,30,48,65,73,46,35,47,68,77,43,34,54,70,48,28,45,66,37,20,30,13,5]) {
-  const bar = document.createElement('i')
-  bar.style.height = height + '%'
-  bar.style.setProperty("--lag", signal.childElementCount * 17 + "ms")
-  signal.append(bar)
-}
-
 const moments = [
   [43, 'Slow down a little.', 'You jumped from 135 to 178 words per minute. Pause before you explain what your project achieved.'],
   [58, 'Did you need “matlab” here?', 'You said “matlab” twice before describing the result. Try the sentence without it. Keep it if it helps explain your point.'],
   [72, 'Settle back in your seat.', 'You leaned closer to the camera for several seconds. Return to your starting position and try the closing line again.']
 ]
-const track = document.querySelector('#track')
-const cues = [...document.querySelectorAll('.cues button')]
-for (let i = 0; i < 90; i++) {
-  const bar = document.createElement('i')
-  bar.style.height = (8 + Math.abs(Math.cos(i * 4.3)) * (30 + 58 * Math.cos(i * .17)**2)) + '%'
-  track.append(bar)
-}
-function chooseMoment(index) {
-  const [second, title, detail] = moments[index]
-  cues.forEach((button, i) => button.setAttribute('aria-pressed', String(index === i)))
-  track.style.setProperty('--position', second / 90 * 100 + '%')
-  Array.from(track.children).forEach((bar, i) => bar.classList.toggle('active', Math.abs(i - second) < 6))
-  document.querySelector('#feedback h3').textContent = title
-  document.querySelector('#feedback p').textContent = detail
-}
-cues.forEach((button, i) => button.addEventListener('click', () => chooseMoment(i)))
-chooseMoment(0)
 
 // A scripted rehearsal. No media capture or upload.
 const screenView = document.querySelector('#screen')
@@ -166,6 +225,7 @@ screenView.addEventListener('click',e=>{
   }
 })
 document.querySelectorAll('.launch').forEach(b=>b.onclick=()=>{
+  stopSpeech()
   dialog.showModal()
   setup()
 })
@@ -179,7 +239,7 @@ const reveal=new IntersectionObserver(entries=>{
     reveal.unobserve(entry.target)
   }
 })
-document.querySelectorAll('article,.study,.engineering>div,.goals div,.proof h3,#features h2,#updates h2').forEach((el,i)=>{
+document.querySelectorAll('article,.compare,.split h2,.device').forEach((el,i)=>{
   el.style.setProperty('--delay',(i%3)*65+'ms')
   reveal.observe(el)
 })
@@ -191,8 +251,8 @@ function paintScroll(){
   const fraction=scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)
   progress.style.transform='scaleX('+fraction+')'
   const offset=motion.matches?Math.min(1,scrollY/innerHeight):0
-  stage.style.setProperty('--shift',offset*52+'px')
-  stage.style.setProperty('--turn',offset*10+'deg')
+  stage.style.setProperty('--shift',offset*18+'px')
+  stage.style.setProperty('--turn',offset*-5+'deg')
 }
 function requestPaint(){if(!frame) frame=requestAnimationFrame(paintScroll)}
 addEventListener('scroll',requestPaint,{passive:true})

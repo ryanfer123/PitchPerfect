@@ -1,110 +1,94 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-IN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PitchPerfect — Smart Education | Speaking practice for Android</title>
-<meta name="description" content="Practise vivas, presentations and campus interviews with guided speaking drills. A Smart Education concept for the iQOO Builders Cup.">
-<meta property="og:title" content="PitchPerfect — Speak like you mean it.">
-<meta property="og:description" content="Meet the offline speaking coach for Android from Team Honey Potato.">
+<title>PitchPerfect | Speaking practice for Indian students</title>
+<meta name="description" content="See Team Honey Potato’s Smart Education pitch for the iQOO Builders Cup. Try a sample viva, hear the feedback and practise a stronger answer.">
+<meta name="theme-color" content="#ffda21">
+<meta property="og:title" content="PitchPerfect | Speak with confidence.">
+<meta property="og:description" content="A personal speaking coach for vivas, presentations and campus interviews. Watch the iQOO Builders Cup pitch.">
 <meta property="og:image" content="https://pitchperfect-mu.vercel.app/poster.jpg">
 <link rel="icon" href="favicon.svg">
 <link rel="preload" as="font" type="font/woff2" href="fonts/dm.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/instrument.woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body id="top">
 <div id="progress" aria-hidden="true"></div>
-<header class="wrap">
-<a class="brand" href="#"><img width="39" height="39" src="favicon.svg" alt="">PitchPerfect</a>
-<nav><a href="#problem">The problem</a><a href="#how">How it works</a><a href="#plan">Build plan</a></nav>
-<a class="button dark" href="#iqoo">Why iQOO <span aria-hidden="true">↓</span></a>
-</header>
+<header><div class="wrap bar">
+<a class="brand" href="#top"><img width="40" height="40" src="favicon.svg" alt=""><span>PitchPerfect</span></a>
+<nav aria-label="Main"><a href="#problem">The idea</a><a href="#practice">Practice</a><a href="#iqoo">Why iQOO</a></nav>
+<a class="button dark watch" href="https://youtu.be/hpBizwIT4NI" aria-haspopup="dialog"><i class="triangle" aria-hidden="true"></i>Watch pitch</a>
+</div></header>
 <main>
 <section class="wrap hero">
 <div class="intro">
-<h1>Speak like<br>you <em>mean it.<svg aria-hidden="true" viewBox="0 0 320 30"><path d="M4 24 Q123 -5 312 12 Q203 6 56 26" /></svg></em></h1>
-<p>Practise for a viva, class presentation or campus interview. Get one cue, try the line again and learn to explain your ideas clearly.</p>
-<div class="actions"><button class="gold launch" aria-haspopup="dialog">Try demo <span aria-hidden="true">↗</span></button><button id="watch" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 22 22"><path d="M5 2 20 11 5 20Z"/></svg>Watch video <small>1:00</small></button></div>
+<h1>Speak with<br><em>confidence.<svg aria-hidden="true" viewBox="0 0 500 38" preserveAspectRatio="none"><path d="M3 26 Q130 8 260 8 T490 18 L482 20 497 27 455 24 Q262 17 6 36Z"/><path d="M8 22Q200 -7 495 15" stroke="currentColor" stroke-width="3" fill="none"/></svg></em></h1>
+<p>A speaking coach for Indian students. Practise for your next viva, presentation or campus interview.</p>
+<div class="actions"><a class="button gold watch" id="watch" href="https://youtu.be/hpBizwIT4NI" aria-haspopup="dialog"><i class="triangle" aria-hidden="true"></i>Watch our pitch</a><button class="launch text" aria-haspopup="dialog">Try demo <span aria-hidden="true">↗</span></button></div>
 </div>
-<div class="stage" >
-<div class="signal" aria-hidden="true"></div>
-<div class="phone" aria-hidden="true"><div class="timer">● &nbsp;00:26</div>
-<div class="panel"><div id="wave"></div><strong>Keep this pace</strong><small>Viva practice &nbsp; / &nbsp; 01:30</small></div></div>
-<div class="note posture"><svg viewBox="0 0 44 44"><circle cx="22" cy="10" r="7"/><path d="M5 39v-6q0-12 17-12t17 12v6M13 31v8m18-8v8M3 39h38"/></svg>Steady posture</div>
-<div class="note pace"><svg viewBox="0 0 44 38"><path d="M3 32a20 20 0 1 1 38 0M22 26l11-12M7 16l4 3m11-12v5"/><circle cx="22" cy="26" r="2"/></svg>Pace<strong>135 <small>wpm</small></strong></div>
-<i class="rays"></i>
-<button class="tap launch" aria-haspopup="dialog" aria-label="Try the interactive phone demo"><span>Tap to try ↗</span></button>
-</div>
+<div class="stage">
+<svg class="rays" aria-hidden="true" viewBox="0 0 80 76"><path d="M32 65 7 57M45 46 13 10M63 33 56 4"/></svg>
+<button class="tap launch" aria-haspopup="dialog" aria-label="Try the interactive phone demo">
+<span class="phone" aria-hidden="true"><img src="speaker.jpg" alt="" width="675" height="1200" fetchpriority="high"><span class="panel"><span id="wave"></span>Keep this pace</span></span>
+<span class="scribble" aria-hidden="true">Try it<svg viewBox="0 0 88 52"><path d="M83 4 Q58 49 7 27 M22 18 5 27 15 47"/></svg></span>
+</button></div>
 </section>
-<section id="problem"><div class="wrap split">
-<div><h2>“How did <br>I <em>sound?”</em></h2>
-<p>Your project viva is tomorrow. You know how the prototype works, but every time you explain it, you rush through the result. Which sentence needs a pause?</p>
-<p>When you practise alone, you have to spot the mistake yourself. PitchPerfect would mark the moment, give you a short speaking drill and let you try the answer again.</p></div>
-<div class="study">
-<strong>55.1<em>%</em></strong>
-<p>of Indian graduates assessed by Mercer | Mettl met its employability benchmark for overall communication skills in 2024.</p>
-<a href="https://resources.mettl.com/wp-content/uploads/2025/02/MM_GSI_2025_Latest-1.pdf#page=31">India’s Graduate Skill Index 2025 · p. 31 ↗</a>
-<p class="scale">India had <b>4.5 crore students</b> in higher education in 2023–24, including <b>1.02 crore in STEM</b>.</p>
-<a href="https://www.pib.gov.in/PressReleasePage.aspx?PRID=2282525&amp;lang=1&amp;reg=48">Ministry of Education · AISHE 2023–24 ↗</a>
-</div></div></section>
-<section id="how"><div class="wrap steps">
-<h2>How it <em>works</em></h2>
-<article><h3>Set up</h3>Pick a question. Prop up your phone at eye level and sit comfortably.<svg aria-hidden="true" viewBox="0 0 72 54"><path d="M15 49h42M36 48V36M26 36h20M20 28V10q0-5 5-5h22q5 0 5 5v18q0 5-5 5H25q-5 0-5-5Z"/><path stroke="var(--gold)" d="M31 25q0-6 5-6t5 6M39 14a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg></article>
-<article><h3>Speak naturally</h3>Answer out loud. If you start rushing, you’ll see “Slow down a little.”<svg aria-hidden="true" viewBox="0 0 72 54"><path d="M4 38V10h64v28H38l-9 9v-9Z"/><path stroke="var(--gold)" d="M16 22v4m5-8v12m5-10v8m5-13v18m5-21v24m5-16v8m5-12v16m5-13v10m5-7v4"/></svg></article>
-<article><h3>Review and retry</h3>Jump to the moment you sped up and practise that line again.<svg aria-hidden="true" viewBox="0 0 72 54"><path d="M10 49V38h10v11zm19 0V30h10v19zm19 0V20h10v29z"/><path stroke="var(--gold)" d="M7 29Q37 25 58 5M47 5h11v11"/></svg></article>
+<section id="problem" aria-label="Speaking skills in India">
+<div class="wrap stats">
+<div><strong>55.1%</strong><p>of Indian graduates assessed in 2024 met Mercer | Mettl’s communication skills benchmark.</p></div>
+<div><strong>4.5 crore</strong><p>students were enrolled in higher education in India in 2023–24.</p></div>
+<div class="sources"><a href="https://resources.mettl.com/research/india-graduate-skill-index-2025/">Graduate Skill Index ↗</a><a href="https://www.pib.gov.in/PressReleasePage.aspx?PRID=2282525&amp;lang=1&amp;reg=48">Ministry of Education ↗</a></div>
 </div></section>
-<section class="wrap split" id="features">
-<div><h2>One answer. <br><em>Three cues.</em></h2><p>Pick a moment in this sample viva to see what the coach noticed.</p><button class="launch" id="play" aria-haspopup="dialog">Try the simulation <span aria-hidden="true">→</span></button></div>
-<div class="example">
-<div class="caption">Sample viva <span>01:30</span></div>
-<div id="track" aria-hidden="true"></div>
-<div class="cues" role="group" aria-label="Sample feedback">
-<button aria-pressed="true"><time>00:43</time>Pace</button>
-<button aria-pressed="false"><time>00:58</time>Fillers</button>
-<button aria-pressed="false"><time>01:12</time>Posture</button>
-</div>
-<div aria-live="polite" id="feedback"><h3>Slow down a little.</h3><p>You jumped from 135 to 178 words per minute. Pause before you explain what your project achieved.</p></div>
-</div></section>
-<section id="iqoo">
-<div class="wrap split">
-<div class="device-story">
-<a class="source" href="https://iqoobuilderscup.reskilll.com/">iQOO Builders Cup ↗ &nbsp; / &nbsp; Smart Education</a>
-<h2>Why <em>iQOO 16?</em></h2>
-<p>Can one phone watch posture and listen to speech at the same time, then respond before the next sentence? That’s the test we want to run on iQOO 16.</p>
-<svg class="diagram" viewBox="0 0 400 195" aria-hidden="true">
-<g fill="none" stroke="#77776c" stroke-width="1.5"><rect x="154" y="5" width="92" height="183" rx="17"/><path d="M186 177h28"/><circle cx="200" cy="16" r="2"/>
-<path d="M14 52H93Q113 52 123 68L135 84Q144 96 156 96H244Q256 96 265 84L277 68Q287 52 307 52H386"/>
-<path d="M14 140H93Q113 140 123 124L135 108Q144 96 156 96H244Q256 96 265 108L277 124Q287 140 307 140H386"/></g>
-<g class="flow" fill="none" stroke="currentColor" stroke-width="3"><path d="M14 52H93Q113 52 123 68L135 84Q144 96 156 96H200"/><path d="M386 140H307Q287 140 277 124L265 108Q256 96 244 96H200"/></g>
-<rect fill="currentColor" x="175" y="71" width="50" height="50" rx="14"/><path stroke="#171711" stroke-width="4" stroke-linecap="round" d="M186 94v4m7-10v16m7-22v28m7-21v14m7-10v6"/>
-<g fill="white" font-size="14"><text x="14" y="39">Camera</text><text x="386" y="165" text-anchor="end">Microphone</text></g></svg>
-</div>
-<div class="engineering">
-<div><h3>One camera. Your baseline.</h3><p>We’ll use CameraX and ML Kit Pose to compare movement with your starting posture. A quick glance away shouldn’t trigger a warning. If the view is unclear, the coach will hold the cue.</p></div>
-<div><h3>Listen locally.</h3><p>Vosk will turn speech into words while a voice activity detector times the gaps. The app will flag possible fillers for review, so you decide whether “matlab” added meaning.</p></div>
-<div><h3>Keep up with the speaker.</h3><p>We’ll compare CPU and GPU pose processing, drop stale frames and monitor heat over ten minutes. If the phone gets hot, audio coaching can continue on its own.</p></div>
+<section class="wrap split" id="practice">
+<div><h2>Hear the<br>difference.</h2>
+<p>When you practise alone, it’s easy to miss where you rush. Pick a skill and compare two versions of a sample viva answer.</p>
+<div class="skills" role="group" aria-label="Choose a speaking skill">
+<button aria-pressed="true"><svg viewBox="0 0 32 32"><path d="M5 14v4m5-9v14m6-20v26m6-20v14m5-9v4"/></svg>Pace</button>
+<button aria-pressed="false"><svg viewBox="0 0 32 32"><path d="m18 2-13 17h10l-2 11 14-18H17Z"/></svg>Fillers</button>
+<button aria-pressed="false"><svg viewBox="0 0 32 32"><path d="m2 10 14-7 14 7-14 7ZM2 16l14 7 14-7M2 22l14 7 14-7"/></svg>Structure</button>
 </div></div>
-<div class="wrap goals"><p>iQOO 16 performance targets <small>Benchmarks pending</small></p><div><b>10+</b> camera frames analysed per second</div><div><b>&lt;500 ms</b> cue delay after a trigger, at the 95th percentile</div><div><b>&lt;750 MB</b> peak app memory (PSS)</div></div>
+<div class="compare">
+<div class="samples">
+<button class="sample"><b>First try</b><i></i><span class="sound" aria-hidden="true"></span><span class="line"></span></button>
+<button class="sample"><b>After practice</b><i></i><span class="sound" aria-hidden="true"></span><span class="line"></span></button>
+</div>
+<div class="tip"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 4h20q4 0 4 4v13q0 4-4 4H15l-7 5v-5H6q-4 0-4-4V8q0-4 4-4ZM9 12h14M9 17h8"/></svg><b>Feedback</b><p aria-live="polite" id="feedback"></p></div>
+<small role="status" id="voice">Sample answers read by your browser.</small>
+</div>
 </section>
-<section class="wrap split" id="plan">
-<div><h2>Our first test<em>.</em><br><em>Airplane mode.</em></h2>
-<p>Team Honey Potato has two builders. One will handle Android capture and local models. The other will build the coaching rules, interface and student tests.</p></div>
-<div class="proof">
-<h3>Three minutes offline</h3><p>In the 30-hour final, our goal is to run a full rehearsal on iQOO 16 and catch at least 8 of 10 scripted pauses within half a second of their timestamps.</p>
-<h3>Can students explain it better?</h3><p>We’ll invite 20 students at an Indian college to answer a viva question twice, with one drill in between. A teacher will rate the clarity of each answer without knowing which came first. We’ll also count fillers and long pauses.</p>
-<h3>Free practice for students</h3><p>Our plan keeps coaching, review and local history free. We’ll test demand for extra drills and progress reports at ₹149 a month.</p>
+<section id="iqoo"><div class="wrap hardware">
+<div><h2>Why iQOO 16?</h2>
+<p>A student should be able to prop up one phone, answer a question and get a cue before the next sentence. Here’s what we want to test on the iQOO 16.</p>
+<a href="https://iqoobuilderscup.reskilll.com/">Smart Education · iQOO Builders Cup ↗</a></div>
+<svg class="device" viewBox="0 0 192 160" aria-hidden="true">
+<path d="M8 155V55q0-17 17-17h46q17 0 17 17v100M25 51h9q8 0 8 8v33q0 8-8 8h-9q-8 0-8-8V59q0-8 8-8ZM81 21l2-16M94 25l11-14m-2 26 15-7M127 90v8a25 25 0 0 0 50 0v-8m-25 33v16m-12 0h24"/>
+<circle cx="29" cy="65" r="6"/><circle cx="29" cy="85" r="6"/><rect x="138" y="57" width="28" height="55" rx="14"/>
+</svg>
+<div class="features">
+<article><h3>Front camera</h3><p>Compare your posture with how you started. Ignore a quick glance at your notes.</p></article>
+<article><h3>Microphone</h3><p>Time pauses and flag words you repeat when you’re stuck. You decide which ones belong.</p></article>
+<article><h3>On-device coaching</h3><p>Run speech and pose analysis together. We’ll measure delay, memory use and heat during a rehearsal.</p></article>
+</div></div></section>
+<section class="wrap split" id="faq">
+<div><h2>FAQs</h2><p>About PitchPerfect and our plans.</p></div>
+<div>
+<details><summary>Can I try PitchPerfect?</summary><p>The <button class="launch text" aria-haspopup="dialog">interactive demo</button> walks you through a scripted interview, viva or pitch. It uses no camera or microphone and needs no account. There’s no public Android download.</p></details>
+<details><summary>How would the feedback work?</summary><p>Pick a question and speak for 90 seconds. If you rush through your result, the coach marks that moment and suggests a pause. Practise just that line, then try your full answer again.</p></details>
+<details><summary>Would I need the camera or internet?</summary><p>We’re designing the core drills to work on the phone after setup. Audio alone can cover pace, fillers and pauses. Posture cues would need the camera. The pitch video uses YouTube.</p></details>
+<details><summary>How will you test the idea?</summary><p>We plan to invite 20 students at an Indian college to answer a viva question twice, with one drill in between. A teacher will rate clarity without knowing which answer came first.</p><p>On the iQOO 16, our targets are 10 or more analysed frames per second, less than 500 ms of delay for 95% of cues and peak app memory below 750 MB. We haven’t measured those targets yet.</p></details>
+<details><summary>Will practice be free?</summary><p>We plan to keep coaching, reviews and local history free for students. We’ll test demand for optional drills and reports at ₹149 a month.</p></details>
 </div></section>
-<section class="wrap split" id="faq"><h2>Questions<em>?</em></h2><div>
-<details open><summary>Can I download PitchPerfect?</summary><p>Not yet. Team Honey Potato designed PitchPerfect for the iQOO Builders Cup. The Android app is still at the concept stage.</p></details>
-<details><summary>Will I need internet access?</summary><p>After setup, the plan is to run speech and posture analysis on your phone. Only event summaries will be saved by default. Saving clips will be optional.</p></details>
-<details><summary>Can I practise without the camera?</summary><p>Yes. Audio-only practice is planned for pace, pauses and possible fillers.</p></details>
-<details><summary>Will practice be free?</summary><p>We plan to keep live coaching, review and local history free. Extra drills and reports may be paid.</p></details>
-</div></section>
-<section id="updates"><h2>Follow the <em>Android build.</em></h2><p>Choose Watch → Custom → Releases on GitHub for launch updates.</p><a class="button dark" href="https://github.com/ryanfer123/PitchPerfect">Open GitHub ↗</a></section>
 </main>
-<dialog id="film" aria-label="PitchPerfect concept video"><form method="dialog"><button autofocus aria-label="Close video">×</button></form><video controls playsinline preload="none" poster="poster.jpg" src="PitchPerfect.mp4" aria-label="PitchPerfect concept walkthrough with instrumental music and on-screen text"></video></dialog>
-<footer class="wrap"><span>PitchPerfect &nbsp; / &nbsp; Team Honey Potato</span> <a href="#">Back to top ↑</a></footer>
+<footer><div class="wrap bar">
+<a class="brand" href="#top"><img width="34" height="34" src="favicon.svg" alt="">PitchPerfect</a>
+<nav aria-label="Footer"><a href="#problem">The idea</a><a href="#practice">Practice</a><a href="#iqoo">Why iQOO</a><a href="#faq">FAQs</a></nav>
+<span>Team Honey Potato · Smart Education</span>
+</div></footer>
+<dialog id="film" aria-label="PitchPerfect submission video">
+<form method="dialog"><a target="_blank" rel="noopener" href="https://youtu.be/hpBizwIT4NI">Watch on YouTube ↗</a><button autofocus aria-label="Close video">×</button></form>
+<div id="player"></div></dialog>
 <dialog id="session" aria-label="Interactive PitchPerfect simulation">
 <div class="simtop"><span>PitchPerfect &nbsp; / &nbsp; Simulation</span><button aria-label="Close simulation" id="exit">×</button></div>
 <div id="screen" tabindex="-1"></div>
