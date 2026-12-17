@@ -10,7 +10,7 @@ import {
   Plus,
 } from "lucide-react";
 import Image from "next/image";
-import { Preview } from "./preview";
+import { Preview, Film } from "./preview";
 import "./product.css";
 const androidRelease = "https://github.com/ryanfer123/PitchPerfect/releases/tag/android-v1.0.1-preview";
 const androidApk = "https://github.com/ryanfer123/PitchPerfect/releases/download/android-v1.0.1-preview/pitchperfect-android-1.0.1-preview.apk";
@@ -198,6 +198,13 @@ export default function Product() {
               ))}
             </div>
           </div>
+        </section>
+        <section className="bounds demoSection" id="demo" aria-labelledby="demo-title">
+          <div>
+            <strong className="kicker">Product demo</strong>
+            <h2 id="demo-title">See PitchPerfect <em>in action.</em></h2>
+          </div>
+          <Film />
         </section>
         <section className="bounds answers" id="faq">
           <h2>

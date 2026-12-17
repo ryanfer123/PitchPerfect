@@ -57,12 +57,11 @@ export function Preview() {
             <ChevronRight />
           </button>
         </div>
-        <Film />
       </div>
     </div>
   );
 }
-function Film() {
+export function Film() {
   const dialog = useRef<HTMLDialogElement>(null),
     film = useRef<HTMLVideoElement>(null);
   return (

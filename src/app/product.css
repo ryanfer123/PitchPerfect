@@ -134,29 +134,46 @@
   gap: 6px 18px;
   margin-top: 12px;
 }
-.product .previewBar .movieBtn {
+.product .demoSection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px 36px;
+  margin-top: clamp(40px, 7vw, 96px);
+  padding: clamp(24px, 5vw, 56px);
+  border: 1px solid #191a2020;
+  border-radius: 24px;
+  background: #efede7;
+}
+.product .demoSection h2 {
+  font-size: clamp(32px, 4.6vw, 62px);
+  margin-top: 10px;
+}
+.product .demoSection .movieBtn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  min-height: 44px;
-  padding: 0 6px;
-  border-radius: 8px;
-  font-size: 14px;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 16px;
+  border: 1px solid #191a2033;
+  border-radius: 100px;
+  background: #f9f8f3;
+  font-size: 15px;
   font-weight: 650;
-  color: #35363c;
+  color: #191a20;
 }
-.product .previewBar .movieBtn svg {
-  width: 14px;
-  height: 14px;
+.product .demoSection .movieBtn svg {
+  width: 15px;
+  height: 15px;
   flex: none;
 }
-.product .previewBar .movieBtn:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+.product .demoSection .movieBtn:hover {
+  border-color: #191a20;
 }
-.product .previewBar .movieBtn:focus-visible {
+.product .demoSection .movieBtn:focus-visible {
   outline: 2px solid currentColor;
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 .demoDuration {
   color: #5c5d63;
