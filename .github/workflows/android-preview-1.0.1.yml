@@ -2,7 +2,6 @@ name: Android preview 1.0.1
 on:
   push:
     branches: [release/android-preview-1.0.1]
-    paths: [.github/workflows/android-preview-1.0.1.yml]
 permissions:
   contents: read
 concurrency:
