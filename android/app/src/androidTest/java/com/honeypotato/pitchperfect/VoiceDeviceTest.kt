@@ -111,10 +111,12 @@ class VoiceDeviceTest {
 }
 class VoicePanelTest:SheetDeviceTestBase(){
     @Test fun talkSheet(){
-        var selected=""
         val code=inst.targetContext.getSharedPreferences("practice",0)
             .getString("voiceLanguage",appLanguage)?.takeIf{it in voiceNames} ?: "en"
-        render({PipGuidanceEntry(Suggestion(Focus.Auto,"","Interview")){selected=it}}){
+        androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java).use {
+            tab("Start practice")
+            press("Training")
+            tab("Sparring")
             tab("Talk to Pip")
             inst.waitForIdleSync()
             SystemClock.sleep(350)
@@ -129,7 +131,9 @@ class VoicePanelTest:SheetDeviceTestBase(){
             capture("talk-tip")
             press("Speak in beats")
             inst.waitForIdleSync()
-            assertEquals("pace",selected)
+            tab("Start round")
+            tab("Speak in beats")
+            press("Close")
             tab("Talk to Pip")
         }
     }
