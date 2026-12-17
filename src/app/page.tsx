@@ -6,11 +6,15 @@ import {
   Video,
   Languages,
   ChartNoAxesCombined,
+  Download,
   Plus,
 } from "lucide-react";
 import Image from "next/image";
 import { Preview, Film } from "./preview";
 import "./product.css";
+const androidRelease = "https://github.com/ryanfer123/PitchPerfect/releases/tag/android-v1.0.1-preview";
+const androidApk = "https://github.com/ryanfer123/PitchPerfect/releases/download/android-v1.0.1-preview/pitchperfect-android-1.0.1-preview.apk";
+
 export const metadata = {
   title: "PitchPerfect · Practise for the real thing",
   description:
@@ -41,7 +45,7 @@ const kit = [
 const faq = [
   [
     "What can I try right now?",
-    "The web studio is free to try without an account. Record in English or type your answer. Pick a time limit, listen to a question, or write your own. The Android prototype is in private testing. Its source is available on GitHub.",
+    "The web studio is free to try without an account. Record in English or type your answer. Pick a time limit, listen to a question, or write your own. The Android preview is a separate download from GitHub. It supports Android 8 and later on arm64 or x86_64 devices and runs without an account.",
   ],
   [
     "How does Pip pick a follow-up?",
@@ -165,11 +169,12 @@ export default function Product() {
                 listens to your answer and follows up on what you said. Switch
                 on the front camera for framing and posture tips.
               </p>
-              <a
-                className="more"
-                href="https://github.com/ryanfer123/PitchPerfect/tree/main/android"
-              >
-                Explore the Android project <ArrowUpRight />
+              <a className="go sun" href={androidApk}>
+                <Download /> Download Android APK
+              </a>
+              <p>Guest preview 1.0.1 · Android 8+ · arm64 or x86_64 · 201 MiB.</p>
+              <a className="more" href={androidRelease}>
+                Release notes and checksum <ArrowUpRight />
               </a>
             </div>
             <div className="duo">

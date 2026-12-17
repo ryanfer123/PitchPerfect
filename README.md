@@ -4,7 +4,7 @@
 
 [![PitchPerfect, a speaking coach for interviews, vivas and pitches](public/screens/hero.webp)](https://pitchperfect-mu.vercel.app/studio)
 
-[**Open the studio**](https://pitchperfect-mu.vercel.app/studio) · [Product tour](https://pitchperfect-mu.vercel.app/) · [Watch the demo](https://pitchperfect-mu.vercel.app/pitchperfect-demo.mp4) · [Android companion](android/README.md)
+[**Open the studio**](https://pitchperfect-mu.vercel.app/studio) · [Product tour](https://pitchperfect-mu.vercel.app/) · [Watch the demo](https://pitchperfect-mu.vercel.app/pitchperfect-demo.mp4) · [Download Android preview](https://github.com/ryanfer123/PitchPerfect/releases/tag/android-v1.0.1-preview)
 
 ## Try it in a minute
 
