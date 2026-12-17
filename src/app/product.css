@@ -109,12 +109,6 @@
   gap: 17px;
   flex-wrap: wrap;
 }
-.product .heroDemo {
-  margin-top: 12px;
-}
-.product .heroDemo .movieBtn {
-  padding-inline: 0;
-}
 .product .androidDownload {
   margin-top: 24px;
 }
@@ -132,9 +126,41 @@
   padding: 0 26px;
   font-size: 18px;
 }
-.product .movieBtn {
-  font-size: 17px;
-  padding: 10px;
+.product .previewBar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 12px;
+}
+.product .previewBar .movieBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 650;
+  color: #35363c;
+}
+.product .previewBar .movieBtn svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.product .previewBar .movieBtn:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.product .previewBar .movieBtn:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.demoDuration {
+  color: #5c5d63;
+  font-weight: 500;
 }
 .movie {
   background: #17181d;
@@ -228,8 +254,6 @@
   border-radius: 50%;
 }
 .cycle {
-  position: absolute;
-  bottom: -50px;
   gap: 2px;
   font-weight: 600;
 }
@@ -459,9 +483,6 @@
     padding: 0 17px;
     min-height: 54px;
   }
-  .movieBtn {
-    padding: 0;
-  }
   .product .lead p {
     margin: 20px 0;
   }
@@ -505,10 +526,6 @@
   }
   .product h3 {
     font-size: 21px;
-  }
-  .product .movieBtn {
-    font-size: 15px;
-    padding: 8px;
   }
   .launch {
     gap: 5px;
@@ -560,9 +577,6 @@
   }
   .product .logo {
     font-size: 18px;
-  }
-  .product .movieBtn {
-    font-size: 14px;
   }
   .product .go.sun {
     font-size: 14px;

@@ -10,7 +10,7 @@ import {
   Plus,
 } from "lucide-react";
 import Image from "next/image";
-import { Preview, Film } from "./preview";
+import { Preview } from "./preview";
 import "./product.css";
 const androidRelease = "https://github.com/ryanfer123/PitchPerfect/releases/tag/android-v1.0.1-preview";
 const androidApk = "https://github.com/ryanfer123/PitchPerfect/releases/download/android-v1.0.1-preview/pitchperfect-android-1.0.1-preview.apk";
@@ -106,7 +106,6 @@ export default function Product() {
                 <Download aria-hidden="true" /> Download Android APK
               </a>
             </div>
-            <div className="heroDemo"><Film /></div>
           </div>
           <Preview />
         </section>

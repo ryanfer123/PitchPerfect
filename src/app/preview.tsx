@@ -46,6 +46,8 @@ export function Preview() {
             alt={screens[step][1] + " on Samsung"}
           />
         </div>
+      </div>
+      <div className="previewBar">
         <div className="cycle">
           <button onClick={() => go(-1)} aria-label="Previous app screen">
             <ChevronLeft />
@@ -55,11 +57,12 @@ export function Preview() {
             <ChevronRight />
           </button>
         </div>
+        <Film />
       </div>
     </div>
   );
 }
-export function Film() {
+function Film() {
   const dialog = useRef<HTMLDialogElement>(null),
     film = useRef<HTMLVideoElement>(null);
   return (
@@ -71,7 +74,8 @@ export function Film() {
           void film.current?.play().catch(() => {});
         }}
       >
-        <Play fill="currentColor" /> Watch 1 min
+        <Play aria-hidden="true" fill="currentColor" />
+        <span>Watch demo <span className="demoDuration">· 1 min</span></span>
       </button>
       <dialog
         ref={dialog}
