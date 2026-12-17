@@ -19,11 +19,25 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Install Android SDK 36
+        shell: bash
+        run: |
+          sdk="$RUNNER_TEMP/pitchperfect-android-sdk"
+          tools="$RUNNER_TEMP/pitchperfect-cli.zip"
+          curl -fsSL --retry 3 'https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip' -o "$tools"
+          echo "7ec965280a073311c339e571cd5de778b9975026cfcbe79f2b1cdcb1e15317ee  $tools" | sha256sum -c
+          mkdir -p "$sdk/cmdline-tools" "$RUNNER_TEMP/pitchperfect-cli"
+          unzip -q "$tools" -d "$RUNNER_TEMP/pitchperfect-cli"
+          mv "$RUNNER_TEMP/pitchperfect-cli/cmdline-tools" "$sdk/cmdline-tools/latest"
+          export ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk"
+          manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          (set +o pipefail; yes | "$manager" --licenses >/dev/null)
+          "$manager" 'platforms;android-36' 'build-tools;36.0.0'
+          printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "$sdk" "$sdk" >> "$GITHUB_ENV"
       - name: Build and test the guest preview
         working-directory: android
         run: |
           test ! -e app/src/main/assets/client.json
-          sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
           ./gradlew --no-daemon :app:testDebugUnitTest :app:assemblePreview
       - name: Sign and verify a non-debuggable APK
         shell: bash
