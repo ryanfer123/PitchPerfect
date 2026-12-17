@@ -1,0 +1,71 @@
+name: Android preview 1.0.1
+on:
+  push:
+    branches: [release/android-preview-1.0.1]
+permissions:
+  contents: read
+concurrency:
+  group: pitchperfect-android-preview-1.0.1
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK 36
+        shell: bash
+        run: |
+          sdk="$RUNNER_TEMP/pitchperfect-android-sdk"
+          tools="$RUNNER_TEMP/pitchperfect-cli.zip"
+          curl -fsSL --retry 3 'https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip' -o "$tools"
+          echo "7ec965280a073311c339e571cd5de778b9975026cfcbe79f2b1cdcb1e15317ee  $tools" | sha256sum -c
+          mkdir -p "$sdk/cmdline-tools" "$RUNNER_TEMP/pitchperfect-cli"
+          unzip -q "$tools" -d "$RUNNER_TEMP/pitchperfect-cli"
+          mv "$RUNNER_TEMP/pitchperfect-cli/cmdline-tools" "$sdk/cmdline-tools/latest"
+          export ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk"
+          manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          (set +o pipefail; yes | "$manager" --licenses >/dev/null)
+          "$manager" 'platforms;android-36' 'build-tools;36.0.0'
+          printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "$sdk" "$sdk" >> "$GITHUB_ENV"
+      - name: Build and test the guest preview
+        working-directory: android
+        run: |
+          test ! -e app/src/main/assets/client.json
+          ./gradlew --no-daemon :app:testDebugUnitTest :app:assemblePreview
+      - name: Sign and verify a non-debuggable APK
+        shell: bash
+        run: bash android/scripts/sign-preview.sh "${ANDROID_HOME}/build-tools/36.0.0" dist
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: pitchperfect-preview
+          path: dist/
+          if-no-files-found: error
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: pitchperfect-preview
+          path: dist
+      - name: Publish the Android preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          cd dist
+          sha256sum -c pitchperfect-android-1.0.1-preview.apk.sha256
+          gh release create android-v1.0.1-preview pitchperfect-android-1.0.1-preview.apk pitchperfect-android-1.0.1-preview.apk.sha256 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title 'PitchPerfect for Android 1.0.1 · Preview' \
+            --notes 'Guest-mode Android preview, separate from the web app and the private Android build. Android 8+, arm64-v8a or x86_64. Account sync is not configured. The optional Gemma model is not bundled. The preview has a separate package and a build-specific signature; future releases might require a fresh install.'
