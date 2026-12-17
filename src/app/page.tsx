@@ -77,7 +77,7 @@ export default function Product() {
         </a>
         <div className="jump">
           <a href="#studio">Web studio</a>
-          <a href="#android">Android</a>
+          <a href="#android">Android download</a>
           <a href="#faq">FAQ</a>
         </div>
         <a className="go" href="/studio">
@@ -102,8 +102,11 @@ export default function Product() {
                 <Mic />
                 Try the web studio
               </a>
-              <Film />
+              <a className="go" href={androidApk}>
+                <Download aria-hidden="true" /> Download Android APK
+              </a>
             </div>
+            <div className="heroDemo"><Film /></div>
           </div>
           <Preview />
         </section>
@@ -145,6 +148,15 @@ export default function Product() {
           <h2>
             A coach in <em>your corner.</em>
           </h2>
+          <div className="androidDownload">
+            <a className="go sun" href={androidApk}>
+              <Download aria-hidden="true" /> Download Android APK
+            </a>
+            <p>Guest preview 1.0.1 · Android 8+ · arm64 or x86_64 · ~200 MiB.</p>
+            <a className="more" href={androidRelease}>
+              Release notes and checksum <ArrowUpRight aria-hidden="true" />
+            </a>
+          </div>
           <div className="featureList">
             {kit.map(([Icon, title, copy]) => (
               <article key={title}>
@@ -169,13 +181,6 @@ export default function Product() {
                 listens to your answer and follows up on what you said. Switch
                 on the front camera for framing and posture tips.
               </p>
-              <a className="go sun" href={androidApk}>
-                <Download /> Download Android APK
-              </a>
-              <p>Guest preview 1.0.1 · Android 8+ · arm64 or x86_64 · 201 MiB.</p>
-              <a className="more" href={androidRelease}>
-                Release notes and checksum <ArrowUpRight />
-              </a>
             </div>
             <div className="duo">
               {["tip", "panel"].map((a) => (

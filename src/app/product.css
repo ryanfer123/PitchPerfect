@@ -109,6 +109,22 @@
   gap: 17px;
   flex-wrap: wrap;
 }
+.product .heroDemo {
+  margin-top: 12px;
+}
+.product .heroDemo .movieBtn {
+  padding-inline: 0;
+}
+.product .androidDownload {
+  margin-top: 24px;
+}
+.product .androidDownload .go {
+  width: fit-content;
+}
+.product .androidDownload p,
+.product .androidDownload .more {
+  margin-top: 12px;
+}
 .product .sun {
   background: #ffda49;
   color: #14141a;
