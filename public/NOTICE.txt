@@ -1,0 +1,12 @@
+PitchPerfect · Team Honey Potato
+Speech model included unmodified from Alpha Cephei
+https://alphacephei.com/vosk/models/vosk-model-small-en-in-0.4.zip
+Apache License 2.0, see Apache-2.0.txt
+Vosk Android 0.3.75, Apache License 2.0
+https://github.com/alphacep/vosk-api
+DM Sans and Instrument Serif from Google Fonts, SIL Open Font License 1.1
+See the two bundled font licences.
+
+Hindi model vosk-model-small-hi-0.22, included unmodified from Alpha Cephei
+https://alphacephei.com/vosk/models/vosk-model-small-hi-0.22.zip
+Apache License 2.0, see Apache-2.0.txt

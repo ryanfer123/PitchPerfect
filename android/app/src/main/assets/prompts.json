@@ -1,0 +1,227 @@
+[
+  {
+    "id": 1,
+    "topic": "Viva",
+    "question": "Explain your project. What did you find?"
+  },
+  {
+    "id": 2,
+    "topic": "Interview",
+    "question": "Tell me about a challenge you solved."
+  },
+  {
+    "id": 3,
+    "topic": "Pitch",
+    "question": "Who needs your idea and why now?"
+  },
+  {
+    "id": 4,
+    "topic": "Viva",
+    "question": "How did you check that your lab results were reliable?"
+  },
+  {
+    "id": 5,
+    "topic": "Interview",
+    "question": "Your placement panel asks about a failed project. What changed next?"
+  },
+  {
+    "id": 6,
+    "topic": "Pitch",
+    "question": "Pitch a better way for students to find a shared auto after class."
+  },
+  {
+    "id": 7,
+    "topic": "Viva",
+    "question": "Which assumption in your final-year project would you test again?"
+  },
+  {
+    "id": 8,
+    "topic": "Interview",
+    "question": "Tell a recruiter how you handled a disagreement during a group assignment."
+  },
+  {
+    "id": 9,
+    "topic": "Pitch",
+    "question": "How would you reduce food waste in your hostel mess?"
+  },
+  {
+    "id": 10,
+    "topic": "Viva",
+    "question": "Explain your prototype to a first-year student without using jargon."
+  },
+  {
+    "id": 11,
+    "topic": "Interview",
+    "question": "Walk the panel through a decision you made during your internship."
+  },
+  {
+    "id": 12,
+    "topic": "Pitch",
+    "question": "Convince a college fest committee to try your idea on a ₹5,000 budget."
+  },
+  {
+    "id": 13,
+    "topic": "Viva",
+    "question": "What would break if you ran your model on a low-cost phone?"
+  },
+  {
+    "id": 14,
+    "topic": "Interview",
+    "question": "What did you do when your hackathon team missed a deadline?"
+  },
+  {
+    "id": 15,
+    "topic": "Pitch",
+    "question": "How would you help a kirana shop handle failed UPI payments?"
+  },
+  {
+    "id": 16,
+    "topic": "Viva",
+    "question": "Why did you choose this method over a simpler one?"
+  },
+  {
+    "id": 17,
+    "topic": "Interview",
+    "question": "What made you apply for this role, and what have you done to prepare?"
+  },
+  {
+    "id": 18,
+    "topic": "Pitch",
+    "question": "What would make someone switch from their current solution to yours?"
+  },
+  {
+    "id": 19,
+    "topic": "Viva",
+    "question": "Which result surprised you most, and how did you check it?"
+  },
+  {
+    "id": 20,
+    "topic": "Interview",
+    "question": "Tell me about a time you spotted a mistake before anyone else did."
+  },
+  {
+    "id": 21,
+    "topic": "Pitch",
+    "question": "How would you reach your first ten users without buying ads?"
+  },
+  {
+    "id": 22,
+    "topic": "Viva",
+    "question": "How would a classmate reproduce your experiment from your notes?"
+  },
+  {
+    "id": 23,
+    "topic": "Interview",
+    "question": "How did you get someone on board with an unpopular idea?"
+  },
+  {
+    "id": 24,
+    "topic": "Pitch",
+    "question": "Show us the one part of your prototype we should remember."
+  },
+  {
+    "id": 25,
+    "topic": "Viva",
+    "question": "What is the strongest argument against your conclusion?"
+  },
+  {
+    "id": 26,
+    "topic": "Interview",
+    "question": "What is one skill you taught yourself outside your course?"
+  },
+  {
+    "id": 27,
+    "topic": "Pitch",
+    "question": "Who would pay for your idea if students could use it for free?"
+  },
+  {
+    "id": 28,
+    "topic": "Viva",
+    "question": "Where could a small measurement error change your result?"
+  },
+  {
+    "id": 29,
+    "topic": "Interview",
+    "question": "Describe a time you had to deliver with incomplete information."
+  },
+  {
+    "id": 30,
+    "topic": "Pitch",
+    "question": "What have you learnt from someone who decided against using your product?"
+  },
+  {
+    "id": 31,
+    "topic": "Viva",
+    "question": "How did you decide what to leave out of your project?"
+  },
+  {
+    "id": 32,
+    "topic": "Interview",
+    "question": "Which piece of feedback was hardest to hear, and what did you do with it?"
+  },
+  {
+    "id": 33,
+    "topic": "Pitch",
+    "question": "Which feature would you cut to launch next week?"
+  },
+  {
+    "id": 34,
+    "topic": "Viva",
+    "question": "Which part of your solution depends on the data you collected?"
+  },
+  {
+    "id": 35,
+    "topic": "Interview",
+    "question": "How would you handle two managers asking for urgent work at once?"
+  },
+  {
+    "id": 36,
+    "topic": "Pitch",
+    "question": "How would your idea work in a district with patchy mobile coverage?"
+  },
+  {
+    "id": 37,
+    "topic": "Viva",
+    "question": "Suppose you had one more week in the lab. What would you investigate?"
+  },
+  {
+    "id": 38,
+    "topic": "Interview",
+    "question": "Tell me about a responsibility you took on without being asked."
+  },
+  {
+    "id": 39,
+    "topic": "Pitch",
+    "question": "What would convince a college to extend your pilot for another semester?"
+  },
+  {
+    "id": 40,
+    "topic": "Viva",
+    "question": "Which principle from your course explains how your prototype works?"
+  },
+  {
+    "id": 41,
+    "topic": "Interview",
+    "question": "When did you last help a teammate who was falling behind?"
+  },
+  {
+    "id": 42,
+    "topic": "Pitch",
+    "question": "How would you prove that your solution saves more than it costs?"
+  },
+  {
+    "id": 43,
+    "topic": "Viva",
+    "question": "Where would you expect your approach to fail outside the lab?"
+  },
+  {
+    "id": 44,
+    "topic": "Interview",
+    "question": "What could you contribute in your first month here?"
+  },
+  {
+    "id": 45,
+    "topic": "Pitch",
+    "question": "If a larger competitor copied the idea tomorrow, why would users stay?"
+  }
+]
