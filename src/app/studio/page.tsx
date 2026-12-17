@@ -872,7 +872,7 @@ export default function Studio() {
                 <a href="/pitchperfect-demo.mp4">
                   Watch the one-minute demo <ArrowRight />
                 </a>
-                <a href="/iqoo">Original iQOO project</a>
+                <Link href="/">Explore PitchPerfect</Link>
               </div>
             </>
           )}

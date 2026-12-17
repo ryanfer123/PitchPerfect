@@ -138,7 +138,7 @@ Open **Account → Session settings → Phone setup** for a live level guide. Th
 - Pace is an estimate over the entire session including pauses. It requires five seconds and a recognised word. Rapid delivery is flagged above the selected alert threshold (175 wpm by default) after ten seconds. Recognition errors can affect both pace and filler counts. No claim of Hindi or Hinglish transcription accuracy.
 - The energy gate marks gaps of at least 2.5 seconds after sound. Background noise and microphone gain can cause errors. A trailing silence can count as a gap.
 - Posture compares the vertical nose-to-shoulder distance normalised by shoulder width with the first 15 usable frames. It needs a sustained change for 1.8 seconds and cannot assess every type of movement. It is not an anatomical assessment.
-- The speaking outline is manual. Personal challenges compare repeated answers to the same question at matching time and pace settings. They do not grade content. This version does not grade subject knowledge. No iQOO benchmarks or campus pilot results are claimed.
+- The speaking outline is manual. Personal challenges compare repeated answers to the same question at matching time and pace settings. They do not grade content or subject knowledge.
 
 - Headphone alerts are opt-in on Android 16 or later. They require a single supported wired, USB or Bluetooth LE headset. Classic Bluetooth speakers and uncertain routes are excluded.
 

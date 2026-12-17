@@ -2,9 +2,6 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   devIndicators: false,
   turbopack: { root: process.cwd() },
-  async rewrites() {
-    return [{ source: "/iqoo", destination: "/iqoo/index.html" }];
-  },
   async headers() {
     return [
       {

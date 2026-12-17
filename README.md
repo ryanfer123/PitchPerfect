@@ -4,7 +4,7 @@
 
 [![PitchPerfect, a speaking coach for interviews, vivas and pitches](public/screens/hero.webp)](https://pitchperfect-mu.vercel.app/studio)
 
-[**Open the studio**](https://pitchperfect-mu.vercel.app/studio) · [Product tour](https://pitchperfect-mu.vercel.app/) · [Watch the demo](https://pitchperfect-mu.vercel.app/pitchperfect-demo.mp4) · [Android companion](android/README.md) · [Original iQOO project](https://pitchperfect-mu.vercel.app/iqoo)
+[**Open the studio**](https://pitchperfect-mu.vercel.app/studio) · [Product tour](https://pitchperfect-mu.vercel.app/) · [Watch the demo](https://pitchperfect-mu.vercel.app/pitchperfect-demo.mp4) · [Android companion](android/README.md)
 
 ## Try it in a minute
 
@@ -82,4 +82,4 @@ See the [Android guide](android/README.md) for device requirements, optional mod
 
 ## Credits and licences
 
-PitchPerfect is by Team Honey Potato. The web app uses [OpenUI](https://github.com/thesysdev/openui) (MIT). Vosk and the bundled Indian English and Hindi models are covered by [Apache 2.0](public/Apache-2.0.txt). See the [model notices](public/NOTICE.txt) and [browser repackaging script](scripts/prepare-speech.py). [DM Sans](public/iqoo/fonts/dmsans-LICENSE.txt) and [Instrument Serif](public/iqoo/fonts/instrumentserif-LICENSE.txt) use the SIL Open Font License.
+The PitchPerfect web app uses [OpenUI](https://github.com/thesysdev/openui) (MIT). Vosk and the bundled Indian English and Hindi models are covered by [Apache 2.0](public/Apache-2.0.txt). See the [model notices](public/NOTICE.txt) and [browser repackaging script](scripts/prepare-speech.py). [DM Sans](public/fonts/dmsans-LICENSE.txt) and [Instrument Serif](public/fonts/instrumentserif-LICENSE.txt) use the SIL Open Font License.

@@ -1,6 +1,6 @@
 @font-face {
   font-family: PitchSerif;
-  src: url(/iqoo/fonts/instrument.woff2) format("woff2");
+  src: url(/fonts/instrument.woff2) format("woff2");
   font-display: swap;
 }
 .product {

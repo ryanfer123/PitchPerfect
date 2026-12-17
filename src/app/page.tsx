@@ -209,8 +209,7 @@ export default function Product() {
       </main>
       <footer>
         <div className="bounds">
-          <b>PitchPerfect · Team Honey Potato</b>
-          <a href="/iqoo">iQOO project</a>
+          <b>PitchPerfect</b>
           <a href="https://github.com/ryanfer123/PitchPerfect">GitHub</a>
           <a href="/studio">Open studio ↗</a>
         </div>
