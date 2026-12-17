@@ -21,6 +21,15 @@ android {
         versionName = "1.0.1"
         ndk { abiFilters += listOf("arm64-v8a","x86_64") }
     }
+    buildTypes {
+        create("preview") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".preview"
+            versionNameSuffix = "-preview"
+            manifestPlaceholders["appLabel"] = "PitchPerfect Preview"
+        }
+    }
+    defaultConfig.manifestPlaceholders["appLabel"] = "PitchPerfect"
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

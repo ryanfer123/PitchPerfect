@@ -10,7 +10,7 @@
   <intent><action android:name="android.intent.action.TTS_SERVICE"/></intent>
   <intent><action android:name="android.speech.RecognitionService"/></intent>
  </queries>
- <application android:usesCleartextTraffic="false" android:allowBackup="false" android:label="PitchPerfect" android:icon="@mipmap/pitchperfect" android:roundIcon="@mipmap/pitchperfect" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+ <application android:usesCleartextTraffic="false" android:allowBackup="false" android:label="${appLabel}" android:icon="@mipmap/pitchperfect" android:roundIcon="@mipmap/pitchperfect" android:theme="@android:style/Theme.Material.Light.NoActionBar">
   <uses-native-library android:name="libOpenCL.so" android:required="false"/>
   <uses-native-library android:name="libvndksupport.so" android:required="false"/>
   <activity android:name=".MainActivity" android:launchMode="singleTask" android:screenOrientation="portrait" android:exported="true">
@@ -22,7 +22,7 @@
     <action android:name="android.intent.action.VIEW"/>
     <category android:name="android.intent.category.DEFAULT"/>
     <category android:name="android.intent.category.BROWSABLE"/>
-    <data android:scheme="com.honeypotato.pitchperfect" android:host="auth" android:path="/login"/>
+    <data android:scheme="${applicationId}" android:host="auth" android:path="/login"/>
    </intent-filter>
   </activity>
   <receiver android:name=".PipReminderReceiver" android:exported="false"/>
