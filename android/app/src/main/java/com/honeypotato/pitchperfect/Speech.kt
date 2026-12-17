@@ -10,7 +10,7 @@ import kotlin.math.sqrt
 
 object Speech {
     private val cached=mutableMapOf<String,Model>()
-    @Synchronized fun load(context:Context,language:String="en"):Model {
+    @Synchronized fun load(context:Context,language:String="en",progress:(Float?)->Unit={}):Model {
         require(language=="en" || language=="hi")
         cached[language]?.let { return it }
         val hindi=language=="hi"
@@ -18,7 +18,22 @@ object Speech {
         val ready=File(dir,"ready")
         if(!ready.exists()) {
             dir.mkdirs()
-            ZipInputStream(context.assets.open(if(hindi)"hindi.zip" else "english.zip")).use { stream ->
+            val name=if(hindi)"hindi.zip" else "english.zip"
+            val total=context.assets.openFd(name).use{it.length}
+            val input=object:java.io.FilterInputStream(context.assets.open(name)){
+                var loaded=0L
+                var reported=0L
+                override fun read(b:ByteArray,off:Int,len:Int):Int {
+                    val n=super.read(b,off,len)
+                    if(n>0)loaded+=n
+                    if(total>0 && loaded-reported>=262144){
+                        progress((loaded.toFloat()/total).coerceAtMost(1f))
+                        reported=loaded
+                    }
+                    return n
+                }
+            }
+            ZipInputStream(input).use { stream ->
                 while(true) {
                     val entry=stream.nextEntry?:break
                     if(entry.isDirectory) continue
@@ -29,6 +44,7 @@ object Speech {
                 }
             }
         }
+        progress(null) // Native initialisation has no byte count.
         return Model(dir.path).also { cached[language]=it; ready.createNewFile() }
     }
 }

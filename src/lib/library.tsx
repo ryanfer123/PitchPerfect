@@ -1,3 +1,4 @@
+import { Retake } from "./retake";
 import { cut, locate } from "./coach";
 import React, { createContext, useContext, useState } from "react";
 import { createLibrary, defineComponent } from "@openuidev/react-lang";
@@ -7,6 +8,7 @@ import {
   ArrowUp,
   ArrowRight,
   Check,
+  Mic,
   Scissors,
   ListOrdered,
   Plus,
@@ -19,6 +21,7 @@ type Tools = {
   draft: string;
   change: (t: string) => void;
   next: (q: string) => void;
+  recordLine: (line: string) => void;
   useDraft: () => void;
 };
 export const TakeContext = createContext<Tools | null>(null);
@@ -61,34 +64,42 @@ function BeatsEditor({ lines }: { lines: string[] }) {
   return (
     <section className="tool">
       <Heading icon={<ListOrdered />}>Shape your story</Heading>
-      <p>Edit each beat or move the strongest one up.</p>
+      <p>Say each beat again or move the strongest one up.</p>
       {beats.map((s, i) => (
-        <div key={i} className="beat">
-          <b>{i + 1}</b>
-          <textarea
-            aria-label={"Beat " + (i + 1)}
-            rows={2}
-            maxLength={260}
-            value={s}
-            onChange={(e) =>
-              sync(beats.map((t, k) => (k === i ? e.target.value : t)))
-            }
+        <div key={i} className="spokenBeat">
+          <Retake
+            action={"Retake beat " + (i + 1)}
+            prompt={s || "Say one part of your story."}
+            limit={260}
+            onUse={(text) => sync(beats.map((t, k) => (k === i ? text : t)))}
           />
-          <div>
-            <button
-              aria-label={"Move beat " + (i + 1) + " up"}
-              disabled={!i}
-              onClick={() => swap(i, i - 1)}
-            >
-              <ArrowUp />
-            </button>
-            <button
-              aria-label={"Move beat " + (i + 1) + " down"}
-              disabled={i === beats.length - 1}
-              onClick={() => swap(i, i + 1)}
-            >
-              <ArrowDown />
-            </button>
+          <div className="beat">
+            <b>{i + 1}</b>
+            <textarea
+              aria-label={"Beat " + (i + 1)}
+              rows={2}
+              maxLength={260}
+              value={s}
+              onChange={(e) =>
+                sync(beats.map((t, k) => (k === i ? e.target.value : t)))
+              }
+            />
+            <div>
+              <button
+                aria-label={"Move beat " + (i + 1) + " up"}
+                disabled={!i}
+                onClick={() => swap(i, i - 1)}
+              >
+                <ArrowUp />
+              </button>
+              <button
+                aria-label={"Move beat " + (i + 1) + " down"}
+                disabled={i === beats.length - 1}
+                onClick={() => swap(i, i + 1)}
+              >
+                <ArrowDown />
+              </button>
+            </div>
           </div>
         </div>
       ))}
@@ -113,6 +124,12 @@ function DetailEditor({ label, hint }: { label: string; hint: string }) {
     <section className="tool detailTool">
       <Heading icon={<Plus />}>Add the missing detail</Heading>
       <label htmlFor="detail">{label}</label>
+      <Retake
+        action="Speak your detail"
+        prompt={label}
+        limit={360}
+        onUse={set}
+      />
       <textarea
         id="detail"
         value={value}
@@ -191,6 +208,7 @@ const Trim = defineComponent({
 });
 function RhythmEditor({ chunks }: { chunks: string[] }) {
   const [i, set] = useState(0);
+  const { recordLine } = useTake();
   return (
     <section className="tool rhythmTool">
       <Heading icon={<AudioLines />}>Speak in beats</Heading>
@@ -210,6 +228,9 @@ function RhythmEditor({ chunks }: { chunks: string[] }) {
       <p className="chunk" aria-live="polite" key={i}>
         {chunks[i]}
       </p>
+      <button className="bare" onClick={() => recordLine(chunks[i])}>
+        <Mic /> Record this beat
+      </button>
       <button className="light" onClick={() => set((i + 1) % chunks.length)}>
         {i + 1 === chunks.length ? "Repeat drill" : "Next beat"} · {i + 1}/
         {chunks.length}

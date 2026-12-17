@@ -49,6 +49,7 @@ internal fun Training(
     startReward: (String) -> Unit = {},
     feedback: (String, Boolean) -> Unit = { _, _ -> },
     rotationKey: String = "guest",
+    learnAnswer: (Report) -> Unit = {},
     onPractice: (topic: String, question: String) -> Unit
 ) {
     val context = LocalContext.current
@@ -63,8 +64,7 @@ internal fun Training(
         onDispose{prefs.unregisterOnSharedPreferenceChangeListener(listener)}
     }
     var active by remember { mutableStateOf<String?>(null) }
-    val today = LocalDate.now()
-    val featured = rotation.preview(campusDrills.find{it.id==plan.drill} ?: campusDrills[Math.floorMod(today.toEpochDay().toInt(), campusDrills.size)])
+    val featured = rotation.featured(plan)
     LaunchedEffect(Unit){
         if(initial!=null) {
             active=if(initial=="daily") featured.id else initial
@@ -72,7 +72,10 @@ internal fun Training(
         }
     }
     fun complete(id: String) {
-        if (campusDrills.any { it.id == id }) rotation.finish(id)
+        if (campusDrills.any { it.id == id }) {
+            rotation.finish(id)
+            rotation.completeWarmup(plan.mode,id)
+        }
         done = prefs.getStringSet("completed", null).orEmpty() + id
         // Keep only today for reminder suppression. It never contributes to account rewards.
         prefs.edit().putStringSet("completed", done)
@@ -133,7 +136,7 @@ internal fun Training(
                         }
                     }
                 }
-                if (id == "panel") Sparring(rotation, { complete(id) },feedback,{who,level,prompt->close();openPanel(who,level,prompt)}) { mode, question ->
+                if (id == "panel") Sparring(rotation, { complete(id) },feedback,learnAnswer,{who,level,prompt->close();openPanel(who,level,prompt)}) { mode, question ->
                     close()
                     onPractice(mode, question)
                 }
@@ -145,10 +148,10 @@ internal fun Training(
                     best
                 }
                 else if (drill == null) Reader({ complete(reader) }, close, feedback = feedback)
-                else Exercise(drill, { complete(id) }, { task, easier ->
+                else Exercise(drill, rotation, { complete(id) }, { task, easier ->
                     rotation.rate(task, easier)
                     feedback(task, easier)
-                }, next = { rotation.preview(base ?: drill) }, retry = {
+                }, learnAnswer=learnAnswer, next = { rotation.preview(base ?: drill) }, retry = {
                     selected = rotation.begin(base ?: drill)
                     startReward(id)
                 }) {
@@ -355,19 +358,29 @@ private fun PipCheckIn(id: String, title: String, reflection: String, feedback: 
 }
 
 @Composable
-private fun ColumnScope.Exercise(drill: Drill, completed: () -> Unit, feedback: (String, Boolean) -> Unit,
-                                   next: () -> Drill, retry: () -> Unit, practise: () -> Unit) {
+private fun ColumnScope.Exercise(drill: Drill, rotation: DrillRotation, completed: () -> Unit, feedback: (String, Boolean) -> Unit,
+                                   next: () -> Drill, retry: () -> Unit, panel: Panel? = timedRole(drill.id),
+                                   level: Pressure = Pressure.Real, custom: Boolean = false, learnAnswer:(Report)->Unit={},
+                                   practise: () -> Unit) {
     var index by remember { mutableIntStateOf(0) }
     var elapsed by remember { mutableLongStateOf(0L) }
     var running by remember { mutableStateOf(false) }
-    val turn = drill.turns.getOrNull(index)
+    var take by remember { mutableStateOf<Report?>(null) }
+    var run by remember { mutableIntStateOf(0) }
+    val questions = remember(run, drill, rotation) {
+        panel?.let { TimedQuestions(it, level, rotation.trail(it), rotation.delivery(drill.topic, "en"), custom) }
+    }
+    val turns = remember(run, drill) { drill.turns.toMutableStateList() }
+    val turn = turns.getOrNull(index)
+    LaunchedEffect(questions, turn) { if (turn != null) questions?.shown(turn.prompt) }
     val total = (turn?.seconds ?: 0) * 1000L
-    val finished = elapsed >= total
+    val finished = elapsed >= total || take != null
     TimedTurn(running, { running = false }) { delta ->
         elapsed = (elapsed + delta).coerceAtMost(total)
         if (elapsed >= total) running = false
     }
     fun go(i: Int) {
+        take = null
         running = false
         index = i
         elapsed = 0L
@@ -383,13 +396,13 @@ private fun ColumnScope.Exercise(drill: Drill, completed: () -> Unit, feedback: 
         }, label = "next round") { item ->
             if (item != null) {
                 Column(Modifier.fillMaxWidth().background(panelInk, RoundedCornerShape(26.dp)).padding(20.dp)) {
-                    Text(tr("Round ${drill.turns.indexOf(item) + 1} of ${drill.turns.size}","दौर ${drill.turns.indexOf(item)+1} / ${drill.turns.size}","फेरी ${drill.turns.indexOf(item)+1} / ${drill.turns.size}","சுற்று ${drill.turns.indexOf(item)+1} / ${drill.turns.size}"), color = gold, fontSize = 16.sp)
+                    Text(tr("Round ${turns.indexOf(item) + 1} of ${drill.turns.size}","दौर ${turns.indexOf(item)+1} / ${drill.turns.size}","फेरी ${turns.indexOf(item)+1} / ${drill.turns.size}","சுற்று ${turns.indexOf(item)+1} / ${drill.turns.size}"), color = gold, fontSize = 16.sp)
                     Text(item.instruction, Modifier.padding(top = 10.dp), color = cream, fontSize = 18.sp)
                     Text(item.prompt, Modifier.padding(vertical = 14.dp), color = cream,
                         fontFamily = bold, fontSize = 25.sp, lineHeight = 31.sp)
                     LinearProgressIndicator(progress = { (elapsed.toFloat() / total.coerceAtLeast(1)).coerceIn(0f, 1f) },
                         modifier = Modifier.fillMaxWidth(), color = gold, trackColor = muted)
-                    Text(if (finished) uiLabel("Time’s up") else "${(total - elapsed + 999) / 1000} sec",
+                    Text(if (take != null) uiLabel("Done") + " · " + stamp((elapsed / 100L).toInt()) else if (finished) uiLabel("Time’s up") else "${(total - elapsed + 999) / 1000} sec",
                         Modifier.padding(top = 10.dp), fontFamily = bold, color = cream, fontSize = 18.sp)
                 }
             } else {
@@ -397,7 +410,13 @@ private fun ColumnScope.Exercise(drill: Drill, completed: () -> Unit, feedback: 
             }
         }
     }
-    TextButton({ if (turn == null) { retry(); go(0) } else go(index) }, Modifier.fillMaxWidth(), enabled = elapsed > 0 || turn == null) {
+    if (turn != null && !running && elapsed == 0L && take == null) {
+        QuickTake(turn.prompt, turn.seconds, drill.topic, line = turn.prompt.takeIf { drill.id in setOf("pace", "clarity") },
+            onRound = { answer ->
+                take = answer
+                elapsed = (answer.duration * 100L).coerceAtMost(total)
+            })
+    } else TextButton({ if (turn == null) { run++; retry(); go(0) } else go(index) }, Modifier.fillMaxWidth(), enabled = elapsed > 0 || turn == null) {
         Text(if (turn == null) uiLabel("Next challenge") else uiLabel("Restart round"), fontSize = 16.sp)
     }
     val last = index == drill.turns.lastIndex
@@ -408,10 +427,16 @@ private fun ColumnScope.Exercise(drill: Drill, completed: () -> Unit, feedback: 
         elapsed > 0 -> uiLabel("Resume")
         else -> uiLabel("Start round")
     }
-    Action(label) {
+    if(turn!=null && !running && elapsed==0L && take==null) {
+        TextButton({running=true},Modifier.fillMaxWidth().heightIn(min=48.dp)){
+            Text(tr("Timer only","सिर्फ़ टाइमर","फक्त टाइमर","டைமர் மட்டும்"),color=muted,fontSize=17.sp)
+        }
+    } else Action(label) {
         when {
             turn == null -> practise()
             finished -> {
+                if(questions!=null)take?.let(learnAnswer)
+                questions?.advance(turn.prompt, take, turns.getOrNull(index + 1))?.let { turns[index + 1] = it }
                 if (last) completed()
                 go(index + 1)
             }
@@ -499,6 +524,12 @@ internal fun ColumnScope.Reader(completed: () -> Unit, close: () -> Unit, excerp
                 minLines = if (canWrite) 4 else 5, maxLines = 6, shape = RoundedCornerShape(19.dp),
                 colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = wash, focusedContainerColor = wash,
                     unfocusedBorderColor = wash, focusedBorderColor = if (night) gold else ink))
+            if (words > 0) {
+                val opening = remember(script) { script.trim().split(Regex("\\s+")).take(40).joinToString(" ").take(300) }
+                Spacer(Modifier.height(10.dp))
+                QuickTake(opening, 30, "Pitch", line = opening,
+                    title = tr("Practise the opening", "शुरुआत का अभ्यास करें", "सुरुवातीचा सराव करा", "தொடக்கத்தைப் பயிற்சி செய்யுங்கள்"))
+            }
             Text(if (excerpt.isBlank()) uiLabel("Your script clears when you close this screen.")
                 else uiLabel("Check the wording before you read it aloud."),
                 Modifier.padding(top = 8.dp), color = muted, fontSize = 16.sp, lineHeight = 21.sp)
@@ -550,20 +581,28 @@ internal fun ColumnScope.Reader(completed: () -> Unit, close: () -> Unit, excerp
 }
 
 @Composable
-private fun ColumnScope.Sparring(rotation: DrillRotation, completed: () -> Unit, feedback: (String, Boolean) -> Unit, openPanel:(Panel,Pressure,String)->Unit, practice: (String, String) -> Unit) {
+private fun ColumnScope.Sparring(rotation: DrillRotation, completed: () -> Unit, feedback: (String, Boolean) -> Unit, learnAnswer:(Report)->Unit, openPanel:(Panel,Pressure,String)->Unit, practice: (String, String) -> Unit) {
     var panel by remember { mutableStateOf(Panel.Examiner) }
     var level by remember { mutableStateOf(Pressure.Real) }
     val drafts = remember { mutableStateMapOf<Panel, String>() }
     val draft = drafts[panel].orEmpty()
     var drill by remember { mutableStateOf<Drill?>(null) }
+    var customRound by remember { mutableStateOf(false) }
     val installed=Gemma.ready(LocalContext.current)
-    val challenge=drill
-    if(challenge!=null){
-        Exercise(challenge, { rotation.finish("panel.${panel.name}"); completed() }, feedback,
-            next = { rotation.panelRound(panel, level) },
-            retry = { drill = rotation.panelRound(panel, level) }) { practice(challenge.topic, challenge.question) }
+    var liveOpening by remember { mutableStateOf<String?>(null) }
+    liveOpening?.let { opening ->
+        LivePanel(panel,level,opening,rotation,completed,{ liveOpening=null },learnAnswer=learnAnswer)
         return
     }
+    val challenge=drill
+    if(challenge!=null){
+        Exercise(challenge, rotation, { rotation.finish("panel.${panel.name}"); completed() }, feedback,
+            next = { rotation.panelRound(panel, level) },
+            retry = { customRound = false; drill = rotation.panelRound(panel, level) },
+            panel = panel, level = level, custom = customRound, learnAnswer=learnAnswer) { practice(challenge.topic, challenge.question) }
+        return
+    }
+    val selected = remember(rotation, panel, level) { rotation.panelRound(panel, level) }.withOpening(draft)
     val focus = LocalFocusManager.current
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -583,8 +622,9 @@ private fun ColumnScope.Sparring(rotation: DrillRotation, completed: () -> Unit,
             Column(Modifier.fillMaxWidth().padding(top = 13.dp, bottom = 12.dp)) {
                 Text(uiLabel(person.title), color = if (night) gold else ink, fontFamily = bold, fontSize = 18.sp,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                Text(rotation.panelRound(person, level).turns.first().prompt, Modifier.padding(top = 4.dp), fontFamily = bold, fontSize = 20.sp,
-                    lineHeight = 25.sp, letterSpacing = (-.4).sp, minLines = 3)
+                val preview = if (person == panel) selected else remember(person, level) { rotation.panelRound(person, level) }
+                Text(preview.turns.first().prompt, Modifier.padding(top = 4.dp), fontFamily = bold, fontSize = 20.sp,
+                    lineHeight = 25.sp, letterSpacing = (-.4).sp, minLines = 3, maxLines = 4, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
         }
         Text(uiLabel("Pressure"), fontFamily = bold, fontSize = 19.sp)
@@ -599,8 +639,7 @@ private fun ColumnScope.Sparring(rotation: DrillRotation, completed: () -> Unit,
             Pressure.Real -> uiLabel("Back up one point with evidence.")
             Pressure.Tough -> uiLabel("Defend a choice against an objection.")
         }, Modifier.padding(vertical = 10.dp).arrive(level, vertical = 4), color = muted, fontSize = 16.sp, lineHeight = 21.sp)
-        if (installed) {
-            key(panel) {
+        key(panel) {
                 OutlinedTextField(draft, { drafts[panel] = it.take(220) },
                     Modifier.fillMaxWidth().semantics { contentDescription = uiLabel("Custom question") },
                     placeholder = { Text(uiLabel("Ask your own question"), color = muted, fontSize = 17.sp) },
@@ -616,27 +655,32 @@ private fun ColumnScope.Sparring(rotation: DrillRotation, completed: () -> Unit,
                     textStyle = LocalTextStyle.current.copy(fontSize = 17.sp, lineHeight = 22.sp),
                     shape = RoundedCornerShape(18.dp), colors = trainingFieldColors())
                 Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp)) {
-                    Text(if (draft.isBlank()) uiLabel("Optional for typed practice") else uiLabel("For typed practice with Pip"),
+                    Text(if (draft.isBlank()) "Optional opening question" else "For your panel",
                         color = muted, fontSize = 16.sp, modifier = Modifier.weight(1f))
                     if (draft.isNotEmpty()) Text("${draft.length}/220", color = muted, fontSize = 16.sp)
                 }
-            }
         }
     }
     Spacer(Modifier.height(8.dp))
     val timed = tr("Timed drill","समयबद्ध अभ्यास","वेळेत सराव","நேரப் பயிற்சி")+"  ·  3 × ${level.seconds} "+tr("sec","सेकंड","सेकंद","விநாடி")
-    val startTimed = { focus.clearFocus(); drill = rotation.panelRound(panel, level) }
-    if (installed) {
-        MainButton(uiLabel("Type answers with Pip"), icon = "Go") {
+    val startTimed = { focus.clearFocus(); customRound = draft.isNotBlank(); drill = selected }
+    val prompt = selected.turns.first().prompt
+    MainButton(tr("Live interview","लाइव इंटरव्यू","थेट मुलाखत","நேரலை நேர்காணல்"),icon="Mic") {
+        focus.clearFocus()
+        liveOpening=prompt
+    }
+    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+        TextButton(startTimed,Modifier.weight(1f).heightIn(min=50.dp)){
+            Text(timed,fontFamily=bold,fontSize=16.sp,color=ink)
+        }
+        if (installed) TextButton({
             focus.clearFocus()
-            val question = draft.trim().ifEmpty { rotation.panelRound(panel, level).turns.first().prompt }
             if (draft.isBlank()) rotation.finish("panel.${panel.name}")
-            openPanel(panel, level, question)
+            openPanel(panel,level,prompt)
+        },Modifier.heightIn(min=50.dp)){
+            Text(tr("Type instead","लिखें","लिहा","தட்டச்சு"),fontSize=16.sp,color=muted)
         }
-        TextButton(startTimed,Modifier.fillMaxWidth().heightIn(min=50.dp)){
-            Text(timed,fontFamily=bold,fontSize=17.sp)
-        }
-    } else MainButton(timed, icon="Play", action=startTimed)
+    }
 }
 
 @Composable
@@ -761,6 +805,10 @@ private fun ColumnScope.WordGame(rotation: DrillRotation, finish: (Int) -> Int) 
             }
         } else {
             val words = remember(pick) { (pick.others + pick.answer).shuffled() }
+            if(answer!=null){
+                val sentence=pick.clue.replace("___",pick.answer)
+                QuickTake(sentence,15,"Interview",line=sentence,title="Say the full sentence")
+            }
             Column(Modifier.fillMaxWidth().background(panelInk, RoundedCornerShape(24.dp))
                 .padding(horizontal=18.dp, vertical=16.dp)) {
                 Row(verticalAlignment=Alignment.CenterVertically) {

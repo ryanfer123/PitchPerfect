@@ -102,7 +102,13 @@ private val strong=FontFamily(Font(R.font.dm))
             RoundSteps(index, stories.size)
         }
         KeywordTracker(story,draft)
-        OutlinedTextField(draft,{drafts[index]=it.take(650)},Modifier.fillMaxWidth().semantics { contentDescription="Draft answer" },
+        QuickTake(story.prompt, 45, story.mode, story = story, draft = draft,
+            onDraft = { drafts[index] = it })
+        Spacer(Modifier.height(8.dp))
+        var writing by remember(index){mutableStateOf(false)}
+        if(draft.isBlank() && !writing){
+            TextButton({writing=true}, Modifier.fillMaxWidth()){Text("Type instead",color=muted,fontSize=16.sp)}
+        } else OutlinedTextField(draft,{drafts[index]=it.take(650)},Modifier.fillMaxWidth().semantics { contentDescription="Draft answer" },
             minLines=3,maxLines=5,
             textStyle=LocalTextStyle.current.copy(fontSize=18.sp,lineHeight=24.sp),
             placeholder={Text("Type your answer…",fontSize=17.sp)},shape=RoundedCornerShape(16.dp),

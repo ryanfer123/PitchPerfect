@@ -48,6 +48,7 @@ internal class QuestionTrail(initial:List<String> = emptyList(),
         if(current.size>6)current.removeAt(0)
         save(recent.toList())
     }
+    fun recency(question:String)=recent.indexOf(signature(lastLine(question)))
     fun hint()=current.takeLast(3).joinToString(" / "){it.take(95)}
     fun sameLead(q:String,asked:String):Boolean {
         fun lead(text:String)=questionKey(lastLine(text)).split(' ').take(2).joinToString(" ")
@@ -55,7 +56,7 @@ internal class QuestionTrail(initial:List<String> = emptyList(),
         return (current.takeLast(2)+asked).any{lead(it)==next}
     }
     fun repeated(q:String,asked:String):Boolean {
-        val id=signature(q)
+        val id=signature(lastLine(q))
         if(id in recent || id==signature(lastLine(asked)))return true
         val words=questionKey(q).split(" ").toSet()-skipWords
         return words.size>=3 && (current+lastLine(asked)).any{
@@ -66,7 +67,7 @@ internal class QuestionTrail(initial:List<String> = emptyList(),
     fun choose(pool:List<String>,asked:String=""):String {
         return pool.firstOrNull{!sameLead(it,asked) && !repeated(it,asked)} ?:
             pool.firstOrNull{!repeated(it,asked)} ?:
-            pool.filter{signature(it)!=signature(lastLine(asked))}.minByOrNull{recent.indexOf(signature(it))}
+            pool.filter{signature(lastLine(it))!=signature(lastLine(asked))}.minByOrNull{recency(it)}
             ?: pool.first()
     }
 }
@@ -181,6 +182,21 @@ private fun detailQuestions(role:Panel,answer:String,tone:QuestionTone):List<Str
             Panel.Recruiter->"How did you decide where to spend the money?"
             else->"How would you verify that estimate?"
         },"Which expense could double before you had to rethink the plan?")
+    if(has("deadline","deadlines","overdue","late","postponed","delayed","schedule"))
+        offer("What needed to happen first?","Which part of the schedule could you change?",
+            "What would you cut if the deadline moved forward?")
+    if(has("trained","training","dataset","classifier","accuracy","predictions") && has("data","model","classifier","accuracy","dataset"))
+        offer("What did you test it on?","How did you keep the test data separate?",
+            "What would you check if accuracy dropped on a new dataset?")
+    if(has("users","customers","students") && has("app","platform","product","service","prototype"))
+        offer("What do they do first?",when(role){
+            Panel.Recruiter->"What did you learn from watching someone use it?"
+            Panel.Examiner->"How could you check whether people can use it unaided?"
+            else->"What would bring someone back a second time?"
+        },"What would make them choose an alternative instead?")
+    if(has("internship","intern","mentor","manager","supervisor"))
+        offer("Which task was yours?","What feedback changed the way you worked?",
+            "How would you handle advice you disagreed with?")
     if(has("faster","minute","minutes","seconds","hours","time","delay","queue","queues"))
         offer(if(has("queue","queues","wait","waiting"))"How did you time the wait?" else "Which step takes the longest?",
             if("from" in words && "to" in words)"How did you time both runs?" else "How would you measure the time difference?",

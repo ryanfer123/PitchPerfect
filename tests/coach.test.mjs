@@ -10,6 +10,7 @@ import {
   duplicate,
   fallback,
   behaviour,
+  nextOpening,
   cut,
   locate,
 } from "../src/lib/coach.ts";
@@ -298,4 +299,31 @@ test("extreme pace with a long passage never breaks the per-beat limit", () => {
     seconds: 7,
   });
   assert.equal(workshop(turn).tool.typeName, "Detail");
+});
+
+test("new prompts react to the last answer and skip recent prompts", () => {
+  const pool = [
+    "Describe a difficult choice.",
+    "Tell me about a teammate.",
+    "How did you fix a mistake?",
+    "Explain one decision.",
+  ];
+  const past = [{ question: pool[0], count: 38, speed: 110, fillers: 0 }];
+  assert.equal(nextOpening(pool, past, [], "I worked with our team"), pool[1]);
+  assert.equal(nextOpening(pool, past, [], "I fixed a bug"), pool[2]);
+  assert.equal(nextOpening(pool, [{ ...past[0], speed: 194 }]), pool[3]);
+  assert.equal(
+    nextOpening(pool, past, pool.slice(1, 3), "I fixed a bug"),
+    pool[3],
+  );
+});
+test("same interview prompt, different answers, different probes", () => {
+  for (const [answer, pattern] of [
+    ["I surveyed students", /responses/],
+    ["I missed the deadline", /schedule/],
+    ["I managed the budget", /expense/],
+    ["I fixed a network problem", /connection/],
+  ]) {
+    assert.match(fallback(input({ answer })).split("\n")[0], pattern);
+  }
 });

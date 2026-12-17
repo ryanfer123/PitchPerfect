@@ -1,853 +1,220 @@
-"use client";
-import { useState, useRef, useEffect } from "react";
-import { Renderer } from "@openuidev/react-lang";
 import {
-  Mic,
-  GraduationCap,
-  BriefcaseBusiness,
-  Lightbulb,
-  ArrowRight,
   AudioLines,
-  X,
-  Timer,
-  Keyboard,
-  Volume2,
-  RefreshCw,
-  PencilLine,
-  CircleHelp,
-  History,
-  Square,
-  ChevronDown,
-  ArrowLeft,
-  Check,
-  Trash2,
-  LockKeyhole,
-  RotateCcw,
-  LoaderCircle,
-  VolumeX,
+  ArrowUpRight,
+  ArrowRight,
+  Mic,
+  Video,
+  Languages,
+  ChartNoAxesCombined,
+  Plus,
 } from "lucide-react";
-import Pip from "./pip";
-import { transcribe } from "./local";
-import { record } from "./recorder";
-import { library, TakeContext } from "@/lib/library";
-import {
-  type Input,
-  fallback,
-  words,
-  pace,
-  cues,
-  behaviour,
-} from "@/lib/coach";
-import prompts from "@/lib/prompts.json";
-
-const modes = ["Interview", "Viva", "Pitch"] as const;
-type Mode = (typeof modes)[number];
-type Phase =
-  "ready" | "typing" | "permission" | "recording" | "thinking" | "review";
-type Saved = {
-  mode: Mode;
-  question: string;
-  date: number;
-  count: number;
-  speed: number;
-  fillers: number;
+import Image from "next/image";
+import { Preview, Film } from "./preview";
+import "./product.css";
+export const metadata = {
+  title: "PitchPerfect · Practise for the real thing",
+  description:
+    "Meet Pip, a speaking coach for placement interviews, project vivas and pitches. Explore Android tools or start in the OpenUI web studio.",
 };
-const people = ["Placement interviewer", "Viva examiner", "Pitch judge"];
-const icons = [BriefcaseBusiness, GraduationCap, Lightbulb];
-const openers = [
-  "Tell me about a time you solved a difficult problem.",
-  "What did you discover while working on your project?",
-  "Who needs your idea, and why now?",
+const kit = [
+  [
+    Mic,
+    "Practise out loud",
+    "Practise a line, a full answer or a keyword challenge. Review the words, pauses and pace that shaped your take.",
+  ],
+  [
+    Video,
+    "Rehearse on camera",
+    "Live mode uses the front camera and available phone sensors. Pip can suggest better light or framing while you speak.",
+  ],
+  [
+    Languages,
+    "Choose your language",
+    "Use the app in English, Hindi, Marathi or Tamil. English and Hindi speech models come with the app. Other voice options depend on your phone.",
+  ],
+  [
+    ChartNoAxesCombined,
+    "Pick up where you left off",
+    "Track drills, set a weekly goal and revisit reviews. Sign in on Android to sync supported settings, completed drills, streaks and XP.",
+  ],
+] as const;
+const faq = [
+  [
+    "What can I try right now?",
+    "The web studio is free to try without an account. Record in English or type your answer. Pick a time limit, listen to a question, or write your own. The Android prototype is in private testing. Its source is available on GitHub.",
+  ],
+  [
+    "How does Pip pick a follow-up?",
+    "Pip looks at wording and recent questions. An interviewer might ask what you personally did after a team answer. A viva examiner might ask how you tested an idea. Pace and pauses can guide the next exercise, but they don’t measure confidence.",
+  ],
+  [
+    "What happens to my recording?",
+    "In the studio, browser dictation may use your browser’s speech service. You can check the transcript before coaching. The studio sends your text, question context and practice cues to the server and OpenUI. Audio stays out of that request. History stores summaries in this browser and you can clear them.",
+  ],
+  [
+    "Which parts work on the phone?",
+    "Android processes practice audio and camera frames on the device. On first launch, choose a goal, try a spoken line and prepare the speech model. The optional Gemma 4 E2B download (2.34 GB) adds local coaching on compatible phones. You can skip it and use guided drills. Account sync and downloads need a connection.",
+  ],
+  [
+    "What else is in Training?",
+    "In Sparring, choose a placement officer, viva examiner or another panel. Set the pressure, then answer three questions aloud in English. You can also rehearse a script, tell a story around three keywords or practise one sentence in short beats. Talk to Pip gives you a technique and links to a relevant drill.",
+  ],
 ];
-function bank(m: Mode) {
-  return [
-    openers[modes.indexOf(m)],
-    ...prompts
-      .filter((p) => p.topic === m)
-      .slice(1)
-      .map((p) => p.question),
-  ];
-}
-const clock = (n: number) =>
-  Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0");
-const storage = "pitchperfect.takes.1";
-function read<T>(key: string, base: T): T {
-  try {
-    return JSON.parse(localStorage.getItem(key) ?? "null") ?? base;
-  } catch {
-    return base;
-  }
-}
-function save(key: string, v: unknown) {
-  try {
-    localStorage.setItem(key, JSON.stringify(v));
-  } catch {}
-}
-const bars = Array.from(
-  { length: 97 },
-  (_, i) =>
-    8 +
-    Math.round(
-      29 * Math.pow(Math.abs(Math.sin(i * 0.21) * Math.sin(i * 0.47)), 1.2) +
-        10 * Math.sin(i * 153) ** 2,
-    ),
-);
-function Wave({ levels }: { levels: number[] }) {
+export default function Product() {
   return (
-    <div className="wave" aria-hidden="true">
-      {bars.map((h, i) => (
-        <i
-          key={i}
-          style={{
-            height: levels.length
-              ? Math.max(4, (levels[levels.length - 97 + i] ?? 0) * 60)
-              : h,
-          }}
-        />
-      ))}
-    </div>
-  );
-}
-export default function Studio() {
-  const [offlineBusy, setOfflineBusy] = useState(false);
-  const [mode, setMode] = useState<Mode>("Interview"),
-    [question, setQuestion] = useState(openers[0]);
-  const [phase, setPhase] = useState<Phase>("ready"),
-    [modal, setModal] = useState(""),
-    [custom, setCustom] = useState("");
-  const [limit, setLimit] = useState(60),
-    [answer, setAnswer] = useState(""),
-    [seconds, setSeconds] = useState(0);
-  const [pauses, setPauses] = useState(0),
-    [info, setInfo] = useState(""),
-    [levels, setLevels] = useState<number[]>([]);
-  const [program, setProgram] = useState(""),
-    [draft, setDraft] = useState(""),
-    [source, setSource] = useState("");
-  const [history, setHistory] = useState<Saved[]>([]),
-    [attempt, setAttempt] = useState(0);
-  const [prior, setPrior] = useState<string[]>([]),
-    [speaking, setSpeaking] = useState(false);
-  const [clip, setClip] = useState(""),
-    [script, setScript] = useState("");
-  const capture = useRef<ReturnType<typeof record> | null>(null);
-  const pending = useRef<AbortController | null>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const active = phase === "recording" || phase === "permission";
-  const locked = active || phase === "thinking" || offlineBusy;
-  const index = modes.indexOf(mode);
-  const previous = history
-    .filter((h) => h.mode === mode && h.speed)
-    .slice(0, 6)
-    .map((h) => h.speed)
-    .sort((a, b) => a - b);
-  const habit = behaviour(history.filter((h) => h.mode === mode));
-  const goal = {
-    pace: "Leave a short pause between your main points.",
-    fillers: "Try a quiet breath before starting your next thought.",
-    depth: "Include a specific example and what changed.",
-    none: "",
-  }[habit];
-  const baseline =
-    previous.length >= 3
-      ? Math.min(600, previous[Math.floor(previous.length / 2)])
-      : 0;
-  useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      setHistory(read(storage, []));
-      const saved = read<Mode>("pp.mode", "Interview");
-      if (modes.includes(saved)) {
-        setMode(saved);
-        setQuestion(bank(saved)[read("pp.q." + saved, 0)] ?? bank(saved)[0]);
-      }
-    });
-    return () => {
-      cancelAnimationFrame(id);
-      capture.current?.cancel();
-      pending.current?.abort();
-      window.speechSynthesis?.cancel();
-    };
-  }, []);
-  useEffect(
-    () => () => {
-      if (clip) URL.revokeObjectURL(clip);
-    },
-    [clip],
-  );
-  useEffect(() => {
-    if (modal) dialog.current?.showModal();
-    else dialog.current?.close();
-  }, [modal]);
-  useEffect(() => {
-    const cancel = () => {
-      if (document.hidden) capture.current?.stop();
-    };
-    document.addEventListener("visibilitychange", cancel);
-    return () => document.removeEventListener("visibilitychange", cancel);
-  }, []);
-  useEffect(() => {
-    document.title =
-      phase === "review" ? "Review · PitchPerfect" : mode + " · PitchPerfect";
-    if (phase === "review")
-      requestAnimationFrame(() =>
-        document
-          .querySelector<HTMLElement>(".workbench h1")
-          ?.focus({ preventScroll: true }),
-      );
-  }, [phase, mode]);
-  function silence() {
-    window.speechSynthesis?.cancel();
-    setSpeaking(false);
-  }
-  function readQuestion() {
-    if (speaking) {
-      silence();
-      return;
-    }
-    if (!window.speechSynthesis) {
-      setInfo("Read-aloud is unavailable in this browser.");
-      return;
-    }
-    const s = new SpeechSynthesisUtterance(question);
-    s.lang = "en-IN";
-    s.rate = 0.95;
-    s.onend = () => setSpeaking(false);
-    s.onerror = (e) => {
-      setSpeaking(false);
-      if (e.error === "canceled" || e.error === "interrupted") return;
-      setInfo("Read-aloud stopped. Check your browser’s speech settings.");
-    };
-    setSpeaking(true);
-    window.speechSynthesis.speak(s);
-  }
-  function reset() {
-    silence();
-    setAnswer("");
-    setSeconds(0);
-    setClip("");
-    setPauses(0);
-    setInfo("");
-    setPhase("ready");
-    setScript("");
-    setLevels([]);
-  }
-  function select(m: Mode, q: string, follow = false) {
-    reset();
-    window.scrollTo(0, 0);
-    setMode(m);
-    setQuestion(q);
-    setPrior(follow ? [...prior, question].slice(-6) : []);
-    save("pp.mode", m);
-    const i = bank(m).indexOf(q);
-    if (i >= 0) save("pp.q." + m, i);
-    setModal("");
-  }
-  function changeQuestion() {
-    const all = bank(mode);
-    select(mode, all[(all.indexOf(question) + 1) % all.length]);
-  }
-  async function localText() {
-    setOfflineBusy(true);
-    setInfo("");
-    try {
-      const blob = await (await fetch(clip)).blob();
-      const t = await Promise.race([
-        transcribe(blob),
-        new Promise<string>((_, reject) => setTimeout(reject, 85000)),
-      ]);
-      if (t) {
-        setAnswer(t);
-        setInfo("Check the transcript before you send it.");
-      } else
-        setInfo("No clear words detected. Play the take back or try typing.");
-    } catch {
-      setInfo(
-        "Couldn’t load local speech recognition. Replay the audio and type what you said.",
-      );
-    } finally {
-      setOfflineBusy(false);
-    }
-  }
-  function start() {
-    silence();
-    setAnswer("");
-    setInfo("");
-    setSeconds(0);
-    setPauses(0);
-    setLevels([]);
-    setClip("");
-    setPhase("permission");
-    capture.current = record(
-      limit,
-      () => setPhase("recording"),
-      setAnswer,
-      (level, s) => {
-        setSeconds(s);
-        setLevels((a) => [...a.slice(-96), level]);
-      },
-      (text, s, p, b, msg) => {
-        capture.current = null;
-        setSeconds(s);
-        setPauses(p);
-        setAnswer(text);
-        if (b) setClip(URL.createObjectURL(b));
-        setInfo(
-          msg ||
-            (!text
-              ? "No clear transcript. Type your answer or record again."
-              : ""),
-        );
-        setPhase("typing");
-      },
-    );
-  }
-  async function review() {
-    silence();
-    const input: Input = {
-      mode,
-      question,
-      answer: answer.trim(),
-      seconds,
-      pauses,
-      prior,
-      baseline,
-      habit,
-    };
-    if (input.answer.length < 2 || locked) return;
-    const controller = new AbortController();
-    pending.current = controller;
-    setPhase("thinking");
-    setInfo("");
-    window.scrollTo(0, 0);
-    let result = { program: fallback(input), source: "local" };
-    try {
-      const r = await fetch("/api/coach", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(input),
-        signal: AbortSignal.any([
-          controller.signal,
-          AbortSignal.timeout(22000),
-        ]),
-      });
-      if (r.ok) {
-        const data = await r.json();
-        if (data.program) result = data;
-      }
-    } catch {
-      /* Local OpenUI program */
-    }
-    if (controller.signal.aborted) return;
-    const take = {
-      mode,
-      question: bank(mode).includes(question) ? question : "Custom practice",
-      date: new Date().getTime(),
-      speed: pace(input),
-      count: words(answer),
-      fillers: cues(input).fillers.length,
-    };
-    const log = [take, ...history].slice(0, 40);
-    save(storage, log);
-    setHistory(log);
-    setProgram(result.program);
-    setSource(result.source);
-    setDraft(input.answer);
-    const pool = bank(mode);
-    if (pool.includes(question))
-      save("pp.q." + mode, (pool.indexOf(question) + 1) % pool.length);
-    setAttempt((n) => n + 1);
-    setPhase("review");
-    window.scrollTo(0, 0);
-  }
-  function openCustom() {
-    setCustom("");
-    setModal("Your question");
-  }
-  const home = phase !== "review" && phase !== "thinking";
-  const input: Input = {
-    mode,
-    answer,
-    seconds,
-    question,
-    pauses,
-    prior,
-    baseline,
-    habit,
-  };
-  return (
-    <>
-      <a className="skip" href="#practice">
-        Skip to practice
+    <div className="product" id="home">
+      <a className="skip" href="#about">
+        Skip to product
       </a>
-      <header>
-        <div className="nav">
-          <div className="logo">
-            <AudioLines size={25} strokeWidth={2.5} />
-            <strong>PitchPerfect</strong>
-          </div>
-          <div className="actions">
-            <button
-              className="navbtn"
-              disabled={locked}
-              onClick={() => setModal("Practice history")}
-            >
-              <History />
-              History
-            </button>
-            <button
-              className="navbtn about"
-              disabled={locked}
-              onClick={() => setModal("How it works")}
-              aria-label="How it works"
-            >
-              <CircleHelp />
-              <span>How it works</span>
-            </button>
-          </div>
+      <nav className="productNav bounds" aria-label="Main">
+        <a href="#home" className="logo">
+          <AudioLines />
+          PitchPerfect
+        </a>
+        <div className="jump">
+          <a href="#studio">Web studio</a>
+          <a href="#android">Android</a>
+          <a href="#faq">FAQ</a>
         </div>
-      </header>
-      <main id="practice">
-        {home && (
-          <>
-            <div className="top">
-              <div className="modes" role="group" aria-label="Practice mode">
-                {modes.map((m, i) => {
-                  const Icon = icons[i];
-                  return (
-                    <button
-                      aria-pressed={mode === m}
-                      disabled={locked || phase === "typing"}
-                      key={m}
-                      onClick={() => {
-                        if (m !== mode)
-                          select(
-                            m,
-                            bank(m)[read("pp.q." + m, 0)] ?? bank(m)[0],
-                          );
-                      }}
-                    >
-                      <Icon />
-                      {m}
-                    </button>
-                  );
-                })}
-              </div>
-              <button
-                className="duration"
-                disabled={locked || phase === "typing"}
-                aria-label="Time limit"
-                onClick={() => setModal("Time limit")}
-              >
-                <Timer />
-                {limit} sec
-                <ChevronDown />
-              </button>
+        <a className="go" href="/studio">
+          Start practising <ArrowUpRight />
+        </a>
+      </nav>
+      <main id="about">
+        <section className="hello bounds">
+          <div className="lead">
+            <h1>
+              Practise for
+              <br />
+              the <em>real thing.</em>
+            </h1>
+            <p>
+              Meet Pip, your speaking coach for placement interviews, project
+              vivas and pitches. Give an answer, work on one thing and try it
+              again.
+            </p>
+            <div className="launch">
+              <a className="go sun" href="/studio">
+                <Mic />
+                Try the web studio
+              </a>
+              <Film />
             </div>
-            <section
-              className={"stage " + mode + (phase === "typing" ? " short" : "")}
-            >
-              <div className="question" key={question}>
-                <div className="who">
-                  <span className="dot" /> {people[index]}
-                </div>
-                <h1
-                  aria-live="polite"
-                  className={question.length > 95 ? "long" : ""}
-                >
-                  {question}
-                </h1>
-                <div className="under">
-                  <button
-                    disabled={locked}
-                    onClick={readQuestion}
-                    aria-label={
-                      speaking ? "Stop reading" : "Listen to question"
-                    }
-                  >
-                    {speaking ? <VolumeX /> : <Volume2 />}
-                  </button>
-                  {phase === "ready" && (
-                    <>
-                      <button onClick={changeQuestion}>
-                        <RefreshCw />
-                        New question
-                      </button>
-                      <button
-                        className="custom"
-                        onClick={openCustom}
-                        aria-label="Custom question"
-                      >
-                        <PencilLine />
-                        <span>Custom question</span>
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-              <Pip listening={active || speaking} />
-            </section>
-            {script && (
-              <div className="reference">
-                <strong>Your rehearsal notes</strong>
-                <p>{script}</p>
-              </div>
-            )}
-            {phase === "typing" ? (
-              <div className="entry">
-                <div className="between">
-                  <h2>{clip ? "Check your transcript" : "Your answer"}</h2>
-                  <button
-                    className="bare"
-                    disabled={offlineBusy}
-                    onClick={reset}
-                  >
-                    <X />
-                    Close
-                  </button>
-                </div>
-                {clip && (
-                  <div className="playback">
-                    <audio src={clip} controls />
-                    {!answer.trim() && (
-                      <button
-                        className="light"
-                        disabled={offlineBusy}
-                        onClick={localText}
-                      >
-                        {offlineBusy ? (
-                          <LoaderCircle className="spin" />
-                        ) : (
-                          <AudioLines />
-                        )}
-                        {offlineBusy
-                          ? "Transcribing…"
-                          : "Transcribe on device · 36 MB"}
-                      </button>
-                    )}
-                  </div>
-                )}
-                <textarea
-                  disabled={offlineBusy}
-                  aria-label="Your answer"
-                  autoFocus
-                  rows={4}
-                  maxLength={2400}
-                  placeholder="Start with what happened, what you did and what changed…"
-                  value={answer}
-                  onChange={(e) => setAnswer(e.target.value)}
-                />
-                <div className="between">
-                  <span>
-                    {words(answer)} words
-                    {seconds > 0 ? " · " + clock(seconds) : ""}
-                  </span>
-                  <button
-                    className="primary"
-                    disabled={answer.trim().length < 2}
-                    onClick={review}
-                  >
-                    Coach my answer <ArrowRight />
-                  </button>
-                </div>
-                <p className="privacy">
-                  OpenUI receives your text, recent questions and practice cues.
-                  Audio stays out of the coaching request.
-                </p>
-              </div>
-            ) : (
-              <div className="booth">
-                {goal && !active && <p className="goal">{goal}</p>}
-                <div className="readout">
-                  <time>{clock(seconds)}</time>
-                  <Wave levels={levels} />
-                  <time>{clock(limit)}</time>
-                </div>
-                {active && (
-                  <p aria-live="polite">
-                    {phase === "permission"
-                      ? "Waiting for microphone access…"
-                      : answer.slice(-180) || "Listening…"}
-                  </p>
-                )}
-                <div className="controls">
-                  {active ? (
-                    <>
-                      <button
-                        className="primary"
-                        disabled={phase === "permission"}
-                        onClick={() => capture.current?.stop()}
-                      >
-                        <Square fill="currentColor" />
-                        Finish answer
-                      </button>
-                      <button
-                        className="light"
-                        onClick={() => {
-                          capture.current?.cancel();
-                          capture.current = null;
-                          reset();
-                        }}
-                      >
-                        Cancel
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button className="primary" onClick={start}>
-                        <Mic />
-                        Record answer
-                      </button>
-                      <button
-                        className="light"
-                        onClick={() => {
-                          silence();
-                          setPhase("typing");
-                        }}
-                      >
-                        <Keyboard />
-                        Type instead
-                      </button>
-                    </>
-                  )}
-                </div>
-                <p className="privacy">
-                  <LockKeyhole />
-                  Dictation may use your browser’s speech service.
-                </p>
-              </div>
-            )}
-            {info && <p role="status">{info}</p>}
-          </>
-        )}
-        {phase === "thinking" && (
-          <div className="thinking">
-            <Pip listening />
-            <h1 role="status">Finding your next drill…</h1>
-            <LoaderCircle className="spin" />
-            <button
-              className="light"
-              onClick={() => {
-                pending.current?.abort();
-                setPhase("typing");
-              }}
-            >
-              Back to answer
-            </button>
           </div>
-        )}
-        {phase === "review" && (
-          <div className="feedback">
-            <div className="between">
-              <button className="bare" onClick={() => setPhase("typing")}>
-                <ArrowLeft />
-                Back
-              </button>
-              <button className="light" onClick={changeQuestion}>
-                <RefreshCw />
-                New question
-              </button>
-            </div>
-            <div className="meta">
-              <span className="mini">
-                <Pip />
-              </span>{" "}
-              {mode} · {words(answer)} words
-              {pace(input) ? " · " + pace(input) + " wpm" : ""}
-              {source === "local" ? " · Local drill" : " · OpenUI"}
-            </div>
-            <TakeContext.Provider
-              value={{
-                original: answer.trim(),
-                draft,
-                change: setDraft,
-                next: (q) => select(mode, q, true),
-                useDraft: () => {
-                  reset();
-                  setScript(draft);
-                  window.scrollTo(0, 0);
-                },
-              }}
-            >
-              <Renderer key={attempt} library={library} response={program} />
-            </TakeContext.Provider>
-            <details className="original">
-              <summary>Original answer</summary>
-              <p>{answer}</p>
-              {clip && <audio src={clip} controls />}
-            </details>
-          </div>
-        )}
-      </main>
-      <dialog
-        ref={dialog}
-        onClose={() => setModal("")}
-        aria-label={modal}
-        onClick={(e) => {
-          if (e.target === dialog.current) setModal("");
-        }}
-      >
-        <div className="sheet">
-          <div className="between">
-            <h2>{modal}</h2>
-            <button onClick={() => setModal("")} aria-label="Close dialog">
-              <X />
-            </button>
-          </div>
-          {modal === "Time limit" &&
-            [30, 60, 90, 120].map((t) => (
-              <button
-                key={t}
-                className="row"
-                onClick={() => {
-                  setLimit(t);
-                  setModal("");
-                }}
-              >
-                {t} seconds {limit === t && <Check />}
-              </button>
-            ))}
-          {modal === "Your question" && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (custom.trim().length >= 4) select(mode, custom.trim());
-              }}
-            >
-              <textarea
-                aria-label="Custom question"
-                maxLength={200}
-                placeholder="What do you want to practise?"
-                value={custom}
-                onChange={(e) => setCustom(e.target.value)}
-                rows={4}
+          <Preview />
+        </section>
+        <section className="showcase" id="studio">
+          <div className="bounds pair">
+            <div className="workImage">
+              <Image
+                src="/screens/edit.webp"
+                loading="eager"
+                width={1320}
+                height={880}
+                alt="A real OpenUI exercise offering to cut ‘um, basically’ from a canteen interview answer."
               />
-              <button className="primary" disabled={custom.trim().length < 4}>
-                Use question <ArrowRight />
-              </button>
-            </form>
-          )}
-          {modal === "Practice history" && (
-            <>
+            </div>
+            <div>
+              <strong className="kicker">Web studio · Powered by OpenUI</strong>
+              <h2>
+                Put your words
+                <br />
+                <em>to work.</em>
+              </h2>
               <p>
-                {history.length
-                  ? "Saved on this device. Answers and audio aren’t stored here."
-                  : "Your reviewed takes will appear here."}
+                “Um, basically…” can bury your best point. Tap the phrases you
+                want to cut and watch your answer change.
               </p>
-              {history.length > 0 && (
-                <div className="trend">
-                  <b>
-                    {history.length} {history.length === 1 ? "take" : "takes"}
-                  </b>
-                  <span>
-                    {history.reduce((sum, item) => sum + item.count, 0)} words
-                    practised
-                  </span>
-                  {history.length >= 2 && (
-                    <div
-                      className="spark"
-                      aria-label="Word counts, oldest first"
-                    >
-                      {history
-                        .slice(0, 12)
-                        .reverse()
-                        .map((h) => (
-                          <i
-                            title={h.count + " words"}
-                            key={h.date}
-                            style={{
-                              height: Math.max(
-                                6,
-                                (45 * h.count) /
-                                  Math.max(
-                                    ...history.slice(0, 12).map((t) => t.count),
-                                  ),
-                              ),
-                            }}
-                          />
-                        ))}
-                    </div>
-                  )}
+              <p>
+                Give Pip a different answer and the exercise changes too.
+                Rearrange your story, add a missing detail or practise one
+                breath at a time.
+              </p>
+              <a className="more" href="/studio">
+                Practise an answer <ArrowRight />
+              </a>
+            </div>
+          </div>
+        </section>
+        <section className="bounds tools" id="android">
+          <strong className="kicker">Inside the Android app</strong>
+          <h2>
+            A coach in <em>your corner.</em>
+          </h2>
+          <div className="featureList">
+            {kit.map(([Icon, title, copy]) => (
+              <article key={title}>
+                <Icon />
+                <div>
+                  <h3>{title}</h3>
+                  <p>{copy}</p>
                 </div>
-              )}
-              {history.map((h) => (
-                <div className="log" key={h.date}>
-                  <strong>
-                    {h.mode} ·{" "}
-                    {new Date(h.date).toLocaleDateString("en-IN", {
-                      month: "short",
-                      day: "numeric",
-                    })}
-                  </strong>
-                  <p>{h.question}</p>
-                  <span>
-                    {h.count} words{h.speed ? " · " + h.speed + " wpm" : ""} ·{" "}
-                    {h.fillers} possible fillers
-                  </span>
-                  {h.question !== "Custom practice" && phase !== "typing" && (
-                    <button
-                      aria-label="Retry question"
-                      onClick={() => select(h.mode, h.question)}
-                    >
-                      <RotateCcw />
-                    </button>
-                  )}
-                </div>
-              ))}
-              {!!history.length && (
-                <button
-                  className="bare"
-                  onClick={() => setModal("Clear history?")}
-                >
-                  <Trash2 />
-                  Clear history
-                </button>
-              )}
-            </>
-          )}
-          {modal === "Clear history?" && (
-            <>
-              <p>This removes your saved practice stats from this browser.</p>
-              <button
-                className="primary"
-                onClick={() => {
-                  setHistory([]);
-                  save(storage, []);
-                  setModal("");
-                }}
+              </article>
+            ))}
+          </div>
+          <div className="training">
+            <div>
+              <h2>
+                Rushing your words?
+                <br />
+                <em>Talk to Pip.</em>
+              </h2>
+              <p>
+                Tell Pip “I rush” for a breathing cue and a short pacing drill.
+                Then try Sparring. A placement officer asks a question aloud,
+                listens to your answer and follows up on what you said. Switch
+                on the front camera for framing and posture tips.
+              </p>
+              <a
+                className="more"
+                href="https://github.com/ryanfer123/PitchPerfect/tree/main/android"
               >
-                Clear history
-              </button>
-            </>
-          )}
-          {modal === "How it works" && (
-            <>
-              <h3>1. Pick your panel</h3>
-              <p>
-                Choose an interview, viva or pitch. Change the question or write
-                your own.
-              </p>
-              <h3>2. Give it a go</h3>
-              <p>
-                Speak in English or type. Dictation may use your browser’s
-                speech service. You can replay the audio and correct the words
-                before sending.
-              </p>
-              <h3>3. Practise the next version</h3>
-              <p>
-                Pip uses OpenUI to turn your answer into an editing exercise or
-                a speaking drill. Revise your draft, rehearse it or answer a
-                follow-up. A local drill is available if the service is busy.
-              </p>
-              <div className="links">
-                <a href="/pitchperfect-demo.mp4">
-                  Watch the one-minute demo <ArrowRight />
-                </a>
-                <a href="/iqoo">Original iQOO project</a>
-              </div>
-            </>
-          )}
+                Explore the Android project <ArrowUpRight />
+              </a>
+            </div>
+            <div className="duo">
+              {["tip", "panel"].map((a) => (
+                <Image
+                  loading="eager"
+                  width={400}
+                  height={822}
+                  key={a}
+                  src={"/screens/" + a + ".webp"}
+                  alt={
+                    a === "tip"
+                      ? "Pip recommending Speak in beats"
+                      : "Sparring with the viva examiner"
+                  }
+                />
+              ))}
+            </div>
+          </div>
+        </section>
+        <section className="bounds answers" id="faq">
+          <h2>
+            Good to <em>know.</em>
+          </h2>
+          <div>
+            {faq.map(([q, a]) => (
+              <details key={q}>
+                <summary>
+                  {q}
+                  <Plus />
+                </summary>
+                <p>{a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      </main>
+      <footer>
+        <div className="bounds">
+          <b>PitchPerfect · Team Honey Potato</b>
+          <a href="/iqoo">iQOO project</a>
+          <a href="https://github.com/ryanfer123/PitchPerfect">GitHub</a>
+          <a href="/studio">Open studio ↗</a>
         </div>
-      </dialog>
-    </>
+      </footer>
+    </div>
   );
 }

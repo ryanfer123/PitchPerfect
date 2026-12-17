@@ -1166,3 +1166,37 @@ main > p[role="status"] {
     gap: 12px;
   }
 }
+
+/* Short, spoken revisions in the generated workshop */
+.tool .voiceRetake {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 16px;
+  margin-top: 14px;
+}
+.spokenBeat {
+  margin-bottom: 14px;
+}
+.spokenBeat .voiceRetake {
+  margin: 0 0 0 17px;
+}
+.spokenBeat .beat > div button {
+  width: 40px;
+  min-height: 40px;
+}
+.takeSheet .takeActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.takeSheet .heard {
+  min-height: 3em;
+  font-size: 20px;
+}
+.takeSheet .privacy {
+  margin: 16px 0 0;
+}
+.takeSheet .light {
+  padding: 6px 10px;
+}

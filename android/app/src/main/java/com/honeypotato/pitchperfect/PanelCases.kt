@@ -1,6 +1,6 @@
 package com.honeypotato.pitchperfect
 
-// Timed rounds cannot hear answers. Each probe follows from the scenario itself.
+// Scenario continuations are for timer-only turns without a spoken answer.
 private data class Case(
     val opening:String, val probe:String, val gentleClose:String,
     val objection:String, val hardClose:String
@@ -158,6 +158,8 @@ private val cases = mapOf(
             "How much inconvenience during an outage would you accept for faster payments?")
     )
 )
+
+internal fun panelCaseCount(panel: Panel) = cases.getValue(panel).size + 1
 
 internal fun panelDrill(panel:Panel, level:Pressure, index:Int):Drill {
     val base = panel.exercise(level)

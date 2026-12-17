@@ -66,6 +66,8 @@ private val face=FontFamily(Font(R.font.dm))
     }
     SettingsHeading(uiLabel("Preferences"))
     Column(Modifier.fillMaxWidth().background(wash,RoundedCornerShape(22.dp))){
+        ModelSetting()
+        SettingsDivider()
         LanguageSetting()
         SettingsDivider()
         PipReminders()

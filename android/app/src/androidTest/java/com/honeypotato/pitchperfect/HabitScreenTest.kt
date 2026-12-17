@@ -16,6 +16,29 @@ import org.junit.Test
 
 /** Exercise the populated view with ephemeral synthetic history. No storage writes. */
 class HabitScreenTest {
+    @Test fun warmupAdvancesOnCompletionAndKeepsProfilesSeparate(){
+        val app=InstrumentationRegistry.getInstrumentation().targetContext
+        val tag=java.util.UUID.randomUUID().toString()
+        try {
+            val prefs=app.getSharedPreferences(tag,0)
+            val first=DrillRotation(prefs,"first")
+            val other=DrillRotation(prefs,"other")
+            val initial=Suggestion(Focus.Auto,"","Interview")
+            val start=first.featured(initial)
+            assertEquals("placement",start.id)
+            assertEquals(start,first.begin(start))
+            assertEquals(start,first.featured(initial))
+            first.finish(start.id)
+            first.completeWarmup(initial.mode,start.id)
+            assertNotEquals(start.id,DrillRotation(prefs,"first").featured(initial).id)
+            assertEquals(start,other.featured(initial))
+            assertEquals("pitch",first.featured(initial.copy(mode="Pitch")).id)
+            assertEquals("pace",first.featured(initial.copy(focus=Focus.Pace)).id)
+            first.clear()
+            assertEquals(start,first.featured(initial))
+        } finally { app.deleteSharedPreferences(tag) }
+    }
+
     @Test fun memoryRestoresOnlySummariesAndIsolatesProfiles(){
         val app=InstrumentationRegistry.getInstrumentation().targetContext
         val tag=java.util.UUID.randomUUID().toString()

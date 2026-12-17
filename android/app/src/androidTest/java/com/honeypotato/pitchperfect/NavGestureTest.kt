@@ -94,6 +94,16 @@ class NavGestureTest {
         SystemClock.sleep(400)
     }
 
+    private fun expectOpening(person: Panel) {
+        val candidates = List(panelCaseCount(person)) { panelDrill(person, Pressure.Real, it).turns.first().prompt }
+        repeat(40) {
+            val root = ui.rootInActiveWindow
+            if (candidates.any { bounds(root, it) != null }) return
+            SystemClock.sleep(100)
+        }
+        error("Missing opening for ${person.title}")
+    }
+
     @Test fun slideModesAndPanel() {
         ActivityScenario.launch(MainActivity::class.java).use {
             tab("Start practice")
@@ -105,17 +115,26 @@ class NavGestureTest {
             press("Viva")
             tab("Problem")
             press("Training")
+            tab("Talk to Pip")
+            assertNull(bounds(ui.rootInActiveWindow,"Ask Pip"))
+            capture("training")
             slide("Tools", "All drills")
             slide("All drills", "Tools")
             press("Sparring")
             tab("Choose a panel")
             capture("panel")
+            press("Live interview")
+            tab("Front camera")
+            tab("Begin interview")
+            capture("live-setup")
+            press("Back to panel")
+            tab("Choose a panel")
             for (person in Panel.entries.drop(1)) {
                 slide(Panel.entries[person.ordinal - 1].title, person.title)
-                tab(person.opening)
+                expectOpening(person)
             }
             slide("Debate rival", "Placement officer")
-            tab(Panel.Recruiter.opening)
+            expectOpening(Panel.Recruiter)
             slide("Standard", "Tough")
             tab("Defend a choice against an objection.")
             if (Gemma.ready(inst.targetContext)) {
@@ -123,13 +142,14 @@ class NavGestureTest {
                 tab("Clear question")
                 capture("custom")
                 press("Hackathon judge")
-                tab(Panel.Judge.opening)
-                tab("Optional for typed practice")
+                expectOpening(Panel.Judge)
+                tab("Optional opening question")
                 assertNull(bounds(ui.rootInActiveWindow, "Clear question"))
                 press("Placement officer")
-                tab(Panel.Recruiter.opening)
+                tab("What did you learn at your internship?")
                 press("Clear question")
-                tab("Optional for typed practice")
+                expectOpening(Panel.Recruiter)
+                tab("Optional opening question")
                 assertNull(bounds(ui.rootInActiveWindow, "Clear question"))
             }
             press("Close")

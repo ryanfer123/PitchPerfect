@@ -2,9 +2,9 @@
 
 **Application track · Burn The Chat**
 
-PitchPerfect turns a spoken or typed answer into an interactive rehearsal, then asks a follow-up about what you actually said.
+PitchPerfect turns a spoken answer into an interactive rehearsal, then asks a follow-up about what you actually said.
 
-[Try the app](https://pitchperfect-mu.vercel.app/) · [Source](https://github.com/ryanfer123/PitchPerfect) · [One-minute video](https://pitchperfect-mu.vercel.app/pitchperfect-demo.mp4) · [Captions](public/pitchperfect-demo.vtt)
+[Try the studio](https://pitchperfect-mu.vercel.app/studio) · [Product tour](https://pitchperfect-mu.vercel.app/) · [Source](https://github.com/ryanfer123/PitchPerfect) · [One-minute video](https://pitchperfect-mu.vercel.app/pitchperfect-demo.mp4) · [Captions](public/pitchperfect-demo.vtt)
 
 ## What to watch for
 

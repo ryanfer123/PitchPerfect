@@ -229,7 +229,7 @@ class AccountSessionTest {
         assertTrue(pending.isEmpty())
     }
 
-    @Test fun confirmationRequiredKeepsTheUserSignedOut() = runBlocking {
+    @Test fun registrationWithoutSessionKeepsTheUserSignedOut() = runBlocking {
         pending.add(Reply("/auth/v1/signup", 200, JSONObject().put("email", email).toString()))
         val account = client()
         assertFalse(account.signUp(email, password))
@@ -247,6 +247,29 @@ class AccountSessionTest {
         val fresh = client()
         fresh.restore()
         assertEquals(email, fresh.email)
+    }
+
+    @Test fun signupRejectsPartialAndMismatchedSessions() = runBlocking {
+        val account = client()
+        val wrong = loginReply().put("user", JSONObject().put("email", "wrong@example.invalid"))
+        for (reply in listOf(wrong,loginReply().put("refresh_token", ""))) {
+            pending.add(Reply("/auth/v1/signup",200,reply.toString()))
+            assertTrue(runCatching { account.signUp(email,password) }.exceptionOrNull() is AccountError)
+            assertNull(account.email)
+            assertFalse(app.getSharedPreferences(id,0).contains("session"))
+        }
+        assertTrue(pending.isEmpty())
+    }
+
+    @Test fun resetCannotReplaceAnExistingSession() = runBlocking {
+        val account = client()
+        pending.add(Reply(passwordPath,200,loginReply().toString()))
+        account.signIn(email,password)
+        assertTrue(runCatching { account.requestPasswordReset(email) }.exceptionOrNull() is AccountError)
+        account.openPasswordReset(UUID.randomUUID().toString())
+        assertNull(account.resetEmail)
+        assertEquals(email, account.email)
+        assertEquals(1, requests.size)
     }
 
     @Test fun expiredSessionRefreshesBeforeSyncAndPersistsNewSession() = runBlocking {
@@ -353,26 +376,26 @@ class AccountSessionTest {
     }
 
     @Test fun signInAndOutFromTheForm() = accountForm(false)
-    @Test fun emailConfirmationAndResend() = accountForm(true)
+    @Test fun createAccountFromForm() = accountForm(true)
 
-    @Test fun emailLinkFromForm()=accountForm(false,true)
+    @Test fun passwordResetRequestFromForm()=accountForm(false,true)
 
-    @Test fun emailRequestAndColdStartExchange()=runBlocking {
+    @Test fun passwordRecoveryDoesNotSignInEvenAfterColdStart()=runBlocking {
         val code=UUID.randomUUID().toString()
-        pending.add(Reply(emailLinkPath,200,"{}"))
+        pending.add(Reply(resetLinkPath,200,"{}"))
         pending.add(Reply("/auth/v1/token?grant_type=pkce",200,loginReply().toString()))
-        client().sendSignInLink("  $email  ")
+        client().requestPasswordReset("  $email  ")
         val request=JSONObject(requests.first().body.toString("UTF-8"))
-        assertFalse(request.getBoolean("create_user"))
+        assertFalse(request.has("create_user"))
         assertEquals("s256",request.getString("code_challenge_method"))
         assertEquals(email,request.getString("email"))
         assertFalse(request.has("password"))
         val url=android.net.Uri.parse(requests.first().url.toString())
-        assertEquals(signInCallback,url.getQueryParameter("redirect_to"))
+        assertEquals(resetCallback,url.getQueryParameter("redirect_to"))
         val saved=app.getSharedPreferences(id,0)
-        val record=saved.getString("emailLink",null)!!
+        val record=saved.getString("passwordReset",null)!!
         val restored=client()
-        restored.finishSignInLink(code)
+        restored.openPasswordReset(code)
         val exchange=JSONObject(requests.last().body.toString("UTF-8"))
         assertEquals(code,exchange.getString("auth_code"))
         val verifier=exchange.getString("code_verifier")
@@ -380,39 +403,51 @@ class AccountSessionTest {
         assertFalse(record.contains(email))
         val hash=java.security.MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray())
         assertEquals(request.getString("code_challenge"),java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(hash))
-        assertFalse(saved.contains("emailLink"))
+        assertFalse(saved.contains("passwordReset"))
+        assertNull(restored.email)
+        assertEquals(email, restored.resetEmail)
+        assertFalse(saved.contains("session"))
+        assertTrue(runCatching { restored.saveNewPassword("short") }.exceptionOrNull() is AccountError)
+        pending.add(Reply("/auth/v1/user",200,JSONObject().put("email",email).toString()))
+        restored.saveNewPassword(password)
+        assertEquals("PUT",requests.last().requestMethod)
+        val fields = JSONObject(requests.last().body.toString("UTF-8"))
+        assertEquals(setOf("password"),fields.keys().asSequence().toSet())
+        assertTrue(password == fields.getString("password"))
+        assertNull(restored.resetEmail)
+        assertTrue(runCatching { restored.saveNewPassword(password) }.exceptionOrNull() is AccountError)
         val fresh=client()
         fresh.restore()
-        assertEquals(email,fresh.email)
+        assertNull(fresh.email)
         assertTrue(pending.isEmpty())
     }
 
     @Test fun differentAccountAndMissingRequestAreRejected()=runBlocking {
         val subject=client()
         val code=UUID.randomUUID().toString()
-        assertTrue(runCatching{subject.finishSignInLink(code)}.exceptionOrNull() is AccountError)
+        assertTrue(runCatching{subject.openPasswordReset(code)}.exceptionOrNull() is AccountError)
         assertTrue(requests.isEmpty())
-        pending.add(Reply(emailLinkPath,200,"{}"))
+        pending.add(Reply(resetLinkPath,200,"{}"))
         pending.add(Reply("/auth/v1/token?grant_type=pkce",200,loginReply().toString()))
-        subject.sendSignInLink("another@example.invalid")
-        assertTrue(runCatching{subject.finishSignInLink(code)}.exceptionOrNull() is AccountError)
+        subject.requestPasswordReset("another@example.invalid")
+        assertTrue(runCatching{subject.openPasswordReset(code)}.exceptionOrNull() is AccountError)
         assertNull(subject.email)
         assertFalse(app.getSharedPreferences(id,0).contains("session"))
     }
 
     @Test fun acceptsOnlyMatchingCallbacks(){
         val code=UUID.randomUUID().toString()
-        val uri=android.net.Uri.parse("$signInCallback?code=$code")
+        val uri=android.net.Uri.parse("$resetCallback?code=$code")
         assertEquals(code,emailCode(uri))
         val intent=android.content.Intent(android.content.Intent.ACTION_VIEW,uri).setPackage(app.packageName)
         assertEquals(MainActivity::class.java.name,intent.resolveActivity(app.packageManager)?.className)
-        for(bad in listOf("$uri&code=$code","$uri#error=x","$uri&error=expired","$signInCallback?code=x",
+        for(bad in listOf("$uri&code=$code","$uri#error=x","$uri&error=expired","$resetCallback?code=x",
             "com.honeypotato.pitchperfect://auth/other?code=$code","https://auth/login?code=$code")){
             assertNull(emailCode(android.net.Uri.parse(bad)))
         }
     }
 
-    private fun accountForm(confirmationOnly: Boolean,link:Boolean=false) {
+    private fun accountForm(signup: Boolean,link:Boolean=false) {
 
         val automation=InstrumentationRegistry.getInstrumentation().uiAutomation
         fun elements(node:AccessibilityNodeInfo?):List<AccessibilityNodeInfo>{
@@ -442,13 +477,9 @@ class AccountSessionTest {
             assertTrue(node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT,args))
         }
         val account=client()
-        if(link)pending.add(Reply(emailLinkPath,200,"{}"))
-        else if (confirmationOnly) {
-            pending.add(Reply(passwordPath,400,"""{"error_code":"email_not_confirmed"}"""))
-            pending.add(Reply("/auth/v1/resend",200,"{}"))
-            pending.add(Reply("/auth/v1/signup",200,"""{"identities":[]}"""))
-        } else {
-            pending.add(Reply(passwordPath,200,loginReply().toString()))
+        if(link)pending.add(Reply(resetLinkPath,200,"{}"))
+        else {
+            pending.add(Reply(if (signup) "/auth/v1/signup" else passwordPath,200,loginReply().toString()))
             pending.add(Reply(logoutPath,204,""))
         }
         ActivityScenario.launch(MainActivity::class.java).use{scenario->
@@ -463,44 +494,29 @@ class AccountSessionTest {
             find("Sign in")
             fill(false,email)
             if(link){
-                tap("Email me a sign-in link")
-                find("Back to sign in")
+                tap("Forgot password?")
+                assertTrue(requests.isEmpty())
+                tap("Send reset link")
+                find("If this account exists, open the reset link on this phone.")
                 find(email)
-                find("cooldown"){it.text?.startsWith("Resend in ")==true}
                 assertNull(account.email)
                 assertEquals(1,requests.size)
                 tap("Back to sign in")
                 find("Sign in")
                 return@use
             }
-            fill(true,password)
-            tap("Sign in")
-            if (confirmationOnly) {
-                find("Already confirmed?")
-                tap("Resend confirmation link")
-                find("resend cooldown") { it.text?.startsWith("Resend link in") == true }
-                val body = JSONObject(requests[1].body.toString("UTF-8"))
-                assertEquals(setOf("email","type"), body.keys().asSequence().toSet())
-                assertEquals("signup", body.getString("type"))
-                assertEquals(email, body.getString("email"))
-                tap("Go to sign in")
+            if (signup) {
                 tap("Create an account")
                 find("Create account")
-                fill(true, password)
+                fill(true, "short")
                 tap("Create account")
-                find("Already confirmed?")
-                find(email)
-                SystemClock.sleep(400)
-                java.io.File(app.filesDir,"test-confirmation.png").outputStream().use {
-                    automation.takeScreenshot()?.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it)
-                }
-                tap("Go to sign in")
-                find("Sign in")
-                assertNull(account.email)
-                assertTrue(pending.isEmpty())
-                return@use
+                find("Use at least 8 characters for your password.")
+                assertTrue(requests.isEmpty())
             }
+            fill(true,password)
+            tap(if (signup) "Create account" else "Sign in")
             find("Edit profile")
+            assertEquals(1, requests.size)
             assertEquals(email,account.email)
             SystemClock.sleep(450)
             find(email)

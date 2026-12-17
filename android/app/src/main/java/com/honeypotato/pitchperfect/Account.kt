@@ -27,7 +27,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-class AccountError(message: String, val rejected:Boolean=false, val needsConfirmation: Boolean = false) : Exception(message)
+class AccountError(message: String, val rejected:Boolean=false) : Exception(message)
 
 /** One client per activity. Rewards send only activity IDs and qualifying counts. */
 class Account internal constructor(
@@ -65,6 +65,16 @@ class Account internal constructor(
     internal var profile by mutableStateOf(SpeakerProfile())
         private set
 
+    // A password recovery exchange must never unlock progress or become a stored session.
+    private var resetAccess: String? = null
+    internal var resetEmail by mutableStateOf<String?>(null)
+        private set
+
+    internal fun cancelPasswordReset() {
+        resetAccess = null
+        resetEmail = null
+    }
+
     // Session material is encrypted at rest. Passwords are never persisted.
     private fun key(): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
@@ -82,6 +92,7 @@ class Account internal constructor(
     }
 
     private fun forget() {
+        cancelPasswordReset()
         session = null
         profile = SpeakerProfile()
         email = null
@@ -123,11 +134,16 @@ class Account internal constructor(
         return Base64.getEncoder().encodeToString(cipher.iv+cipher.doFinal(json.toString().toByteArray()))
     }
 
-    private fun persist(response: JSONObject) {
+    private fun persist(response: JSONObject, expectedEmail: String? = email) {
+        val owner = response.optJSONObject("user")?.optString("email")
+        if (owner.isNullOrBlank() || !owner.equals(expectedEmail, ignoreCase = true) ||
+            response.optString("access_token").isBlank() || response.optString("refresh_token").isBlank()) {
+            throw AccountError("Couldn’t start a session. Try signing in again.")
+        }
         val json = JSONObject()
             .put("access", response.getString("access_token"))
             .put("refresh", response.getString("refresh_token"))
-            .put("expires", response.optLong("expires_at", now() + response.getLong("expires_in")))
+            .put("expires", response.optLong("expires_at", now() + response.optLong("expires_in", 0)))
             .put("email", response.getJSONObject("user").getString("email"))
         val user = response.getJSONObject("user")
         json.put("profile", user.speakerProfile("user_metadata").metadata())
@@ -136,9 +152,10 @@ class Account internal constructor(
 
     private fun storeSession(json: JSONObject) {
         val encrypted=encrypt(json,base)
-        if (!storage.edit().putString("session", encrypted).remove("emailLink").commit()) {
+        if (!storage.edit().putString("session", encrypted).remove("emailLink").remove("passwordReset").commit()) {
             throw AccountError("Couldn’t save your sign-in. Check your phone’s storage.")
         }
+        cancelPasswordReset()
         session = json
         profile = json.speakerProfile()
         email = json.getString("email")
@@ -163,55 +180,62 @@ class Account internal constructor(
 
     suspend fun signIn(email: String, password: String) = action {
         val body = JSONObject().put("email", email.trim()).put("password", password)
-        persist(JSONObject(request("/auth/v1/token?grant_type=password", body)))
+        persist(JSONObject(request("/auth/v1/token?grant_type=password", body)), email.trim())
     }
 
     // Only the S256 challenge leaves the phone until the matching callback.
     // Keep the verifier encrypted through process death while the inbox is open.
-    suspend fun sendSignInLink(address:String)=action {
+    internal suspend fun requestPasswordReset(address:String)=action {
         if(session!=null)throw AccountError("You’re already signed in.")
         val encoder=Base64.getUrlEncoder().withoutPadding()
         val verifier=encoder.encodeToString(ByteArray(48).also{SecureRandom().nextBytes(it)})
         val challenge=encoder.encodeToString(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()))
         val email=address.trim()
         val pending=JSONObject().put("email",email).put("verifier",verifier).put("issued",now())
-        val encrypted=encrypt(pending,"$base/email-link")
-        val body=JSONObject().put("email",email).put("create_user",false)
+        val encrypted=encrypt(pending,"$base/password-reset")
+        val body=JSONObject().put("email",email)
             .put("code_challenge_method","s256").put("code_challenge",challenge)
-        request(emailLinkPath,body)
-        if(!storage.edit().putString("emailLink",encrypted).commit())
-            throw AccountError("Couldn’t save the sign-in request. Check your phone’s storage.")
+        request(resetLinkPath,body)
+        if(!storage.edit().remove("emailLink").putString("passwordReset",encrypted).commit())
+            throw AccountError("Couldn’t save the reset request. Check your phone’s storage.")
     }
 
-    suspend fun finishSignInLink(code:String)=action {
+    internal suspend fun openPasswordReset(code:String)=action {
         if(session!=null)return@action
-        val value=storage.getString("emailLink",null) ?: throw AccountError(linkExpired)
-        val pending=runCatching{decrypt(value,"$base/email-link")}.getOrNull()
+        val value=storage.getString("passwordReset",null) ?: throw AccountError(linkExpired)
+        val pending=runCatching{decrypt(value,"$base/password-reset")}.getOrNull()
         if(pending==null || now()-pending.optLong("issued") !in 0L..3600L){
-            storage.edit().remove("emailLink").commit()
+            storage.edit().remove("passwordReset").commit()
             throw AccountError(linkExpired)
         }
         val body=JSONObject().put("auth_code",code).put("code_verifier",pending.getString("verifier"))
         val result=JSONObject(request("/auth/v1/token?grant_type=pkce",body))
-        if(!pending.getString("email").equals(result.getJSONObject("user").getString("email"),true))
-            throw AccountError("That link belongs to a different account. Request a new link.")
-        persist(result)
+        storage.edit().remove("passwordReset").commit()
+        val owner = pending.getString("email")
+        if (!owner.equals(result.getJSONObject("user").getString("email"), true) ||
+            result.optString("access_token").isBlank()) throw AccountError(linkExpired)
+        resetAccess = result.getString("access_token")
+        resetEmail = owner
     }
 
-    /** False when the user still needs to confirm an email. */
+    internal suspend fun saveNewPassword(password: String) = action {
+        if (session != null) throw AccountError("You’re already signed in.")
+        if (password.length < 8) throw AccountError("Use at least 8 characters for your password.")
+        val token = resetAccess ?: throw AccountError(linkExpired)
+        val owner = resetEmail ?: throw AccountError(linkExpired)
+        val response = JSONObject(request("/auth/v1/user", JSONObject().put("password", password), token, method = "PUT"))
+        if (!owner.equals(response.optString("email"), true)) throw AccountError(linkExpired)
+        cancelPasswordReset()
+    }
+
+    /** A successful status alone does not grant access to an account. */
     suspend fun signUp(email: String, password: String): Boolean = action {
         if (password.length < 8) throw AccountError("Use at least 8 characters for your password.")
         val body = JSONObject().put("email", email.trim()).put("password", password)
         val result = JSONObject(request("/auth/v1/signup", body))
         if (result.optString("access_token").isBlank()) return@action false
-        persist(result)
+        persist(result, email.trim())
         true
-    }
-
-    suspend fun resendConfirmation(email: String) = action {
-        val body = JSONObject().put("type", "signup").put("email", email.trim())
-        request("/auth/v1/resend", body)
-        Unit
     }
 
     suspend fun signOut() {
@@ -353,6 +377,10 @@ class Account internal constructor(
             if (status in 200..299) return connection.inputStream.bufferedReader().use { it.readText() }
             val text = connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
             val code = runCatching { JSONObject(text).optString("error_code") }.getOrNull()
+            if (bearer != null && bearer == resetAccess && status == 401) {
+                cancelPasswordReset()
+                throw AccountError(linkExpired)
+            }
             if ((bearer != null && status == 401) ||
                 (path.endsWith("grant_type=refresh_token") && status in listOf(400, 401, 403))) {
                 forget()
@@ -360,8 +388,7 @@ class Account internal constructor(
             }
             if(path.endsWith("grant_type=pkce") && status in listOf(400,401,403,422))
                 throw AccountError(linkExpired)
-            throw AccountError(accountMessage(status, code, path.endsWith("/signup")), rejected=status==400,
-                needsConfirmation = code == "email_not_confirmed")
+            throw AccountError(accountMessage(status, code, path.endsWith("/signup")), rejected=status==400)
         } finally {
             connection.disconnect()
         }
@@ -372,7 +399,8 @@ class Account internal constructor(
 internal fun accountMessage(status: Int, code: String?, signup: Boolean): String = when {
     code == "over_email_send_rate_limit" -> "Too many email requests. Wait before requesting another link."
     status == 429 -> "Too many attempts. Wait a few minutes and try again."
-    code == "email_not_confirmed" -> "Confirm your email before signing in."
+    code == "email_not_confirmed" -> "Try resetting your password to access this account."
+    code == "same_password" -> "Choose a different password."
     code == "invalid_credentials" -> "Check your email and password and try again."
     code == "weak_password" -> "Choose a stronger password and try again."
     code == "email_address_invalid" -> "Check your email address and try again."

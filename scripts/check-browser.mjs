@@ -69,7 +69,7 @@ try {
       `${stage} overflow, width ${width}px`,
     );
   };
-  await page.goto(root);
+  await page.goto(new URL("/studio", root).href);
   await page.evaluate(() => document.fonts.ready);
   await click("Viva");
   await page.getByText("Viva examiner", { exact: true }).waitFor();

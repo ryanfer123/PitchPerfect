@@ -131,7 +131,7 @@ class VoicePanelTest:SheetDeviceTestBase(){
             capture("talk-tip")
             press("Speak in beats")
             inst.waitForIdleSync()
-            tab("Start round")
+            tab("Timer only")
             tab("Speak in beats")
             press("Close")
             tab("Talk to Pip")

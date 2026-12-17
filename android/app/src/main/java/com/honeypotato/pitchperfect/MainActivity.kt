@@ -80,6 +80,7 @@ class MainActivity:ComponentActivity(){
     private fun choose(mode:String,focus:Focus=focusChoice)=memory.choose(focus,mode,ignoredWords)
     private val plan get()=choose(topic)
     private fun clearLearning(){
+        question=""
         updateMemory(PipMemory())
         DrillRotation(getSharedPreferences("training",0),pipStore.key(account.email)).clear()
     }
@@ -204,12 +205,7 @@ class MainActivity:ComponentActivity(){
         linking=true
         lifecycleScope.launch {
             try {
-                account.finishSignInLink(code)
-                prefs.edit().putBoolean("welcomed",true).apply()
-                if(!loading && session==null){
-                    trainer=null
-                    page="account"
-                }
+                account.openPasswordReset(code)
                 linkMessage=null
             }catch(e:AccountError){
                 linkMessage=e.message?:linkExpired
@@ -223,7 +219,7 @@ class MainActivity:ComponentActivity(){
         if(intent.action=="com.honeypotato.pitchperfect.TRAIN" && !loading && session==null){
             if(page=="welcome") trainingRequested=true else {
                 trainer=null
-                openExercise=null
+                openExercise="daily"
                 page="training"
             }
         }
@@ -248,10 +244,13 @@ class MainActivity:ComponentActivity(){
         ignoredWords=prefs.getStringSet("ignoredWords",emptySet()).orEmpty().toSet()
         enableEdgeToEdge()
         records=history.read()
+        memoryOwner=account.email
+        memory=pipStore.load(memoryOwner)
         readPracticeSettings()
         account.enableBackup(lifecycleScope){readPracticeSettings()}
         lifecycleScope.launch { account.restore(); handleEmailLink(intent) }
         trainingRequested=intent.action=="com.honeypotato.pitchperfect.TRAIN"
+        if(trainingRequested)openExercise="daily"
         page=when {
             !prefs.getBoolean("welcomed",false)->"welcome"
             trainingRequested -> "training"
@@ -265,9 +264,11 @@ class MainActivity:ComponentActivity(){
                 LaunchedEffect(account.email){
                     showStreak=false
                     syncWarning=false
-                    if(memoryOwner!=account.email && page=="home")question=""
-                    memoryOwner=account.email
-                    memory=pipStore.load(memoryOwner)
+                    if(memoryOwner!=account.email){
+                        if(session==null)question=""
+                        memoryOwner=account.email
+                        memory=pipStore.load(memoryOwner)
+                    }
                     rewards.changeAccount()
                     if(account.email==null)return@LaunchedEffect
                     while(true){
@@ -282,12 +283,22 @@ class MainActivity:ComponentActivity(){
                     bars.isAppearanceLightStatusBars=page!="live" && !night
                     bars.isAppearanceLightNavigationBars=page!="live" && !night
                 }
-                if(linking)PitchDialog("Signing you in",{}){
+                if(linking)PitchDialog(uiLabel("Reset password"),{}){
                     LinearProgressIndicator(Modifier.fillMaxWidth(),color=gold,trackColor=wash)
                 }else linkMessage?.let{message->
-                    PitchDialog("Sign-in link",{linkMessage=null}){
-                        Text(message,fontSize=17.sp,lineHeight=23.sp,color=ink)
-                        DialogAction("Got it"){linkMessage=null}
+                    PitchDialog(uiLabel("Reset password"),{linkMessage=null}){
+                        Text(uiLabel(message),fontSize=17.sp,lineHeight=23.sp,color=ink)
+                        DialogAction(uiLabel("Got it")){linkMessage=null}
+                    }
+                }
+                account.resetEmail?.let { address ->
+                    NewPasswordDialog(account, address, lifecycleScope) { message ->
+                        linkMessage = message
+                        if (!loading && session == null && page != "welcome") {
+                            trainer = null
+                            authReturn = "account"
+                            page = "auth"
+                        }
                     }
                 }
                 val coaching=trainer
@@ -337,7 +348,7 @@ class MainActivity:ComponentActivity(){
                             Image(painterResource(R.drawable.mark),null,Modifier.size(31.dp).clip(RoundedCornerShape(10.dp)))
                             Text("PitchPerfect",Modifier.padding(start=8.dp).weight(1f),fontFamily=dm,fontSize=21.sp,letterSpacing=(-1).sp,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         }
-                        if(page!="home" && page!="account"){
+                        if(page=="review" || page=="history"){
                             val activeReview=review?.takeIf{page=="review"}
                             val tipKey="pip.tip."+pipStore.key(account.email)+if(sample && activeReview!=null)".example" else ".practice"
                             PipButton(activeReview,prefs,tipKey,sample && activeReview!=null){openTrainer(it)}
@@ -372,7 +383,7 @@ class MainActivity:ComponentActivity(){
                                 "training" -> Entrance(direction) {
                                     Training(plan,{id -> rewards.finish(id)},openExercise,{openExercise=null},{panel,level,scenario->
                                         trainer=TrainerContext(panel.topic,scenario,seconds,pace,panel=panel,pressure=level,plan=choose(panel.topic))
-                                    },startReward=rewards::start,rotationKey=pipStore.key(account.email),feedback={id,easier->
+                                    },startReward=rewards::start,rotationKey=pipStore.key(account.email),learnAnswer={updateMemory(memory.learn(it))},feedback={id,easier->
                                         updateMemory(memory.rate(topic,id,easier))
                                     }) { mode,prompt ->
                                         topic=mode
@@ -457,11 +468,16 @@ class MainActivity:ComponentActivity(){
         var picking by remember { mutableStateOf(false) }
         val owner=pipStore.key(account.email)
         val rotation=remember(owner){DrillRotation(getSharedPreferences("training",0),owner)}
-        val bank=questionBank(topic,picking)
-        val prompt=remember(topic,question,bank,owner){question.ifBlank{rotation.opening(topic,bank)}}
-        LaunchedEffect(topic,prompt,owner){
+        val source=questionBank(topic,picking)
+        val opening=if(memoryOwner==account.email)memory.openings[topic] else null
+        val trail=remember(topic,owner){rotation.trail(roleFor(topic),"practice")}
+        var refresh by remember(topic,owner){mutableIntStateOf(0)}
+        val bank=remember(source,opening,trail,refresh){practiceDeck(topic,source,opening,trail)}
+        val prompt=question.ifBlank{bank.first()}
+        LaunchedEffect(topic,prompt,owner,opening){
+            if(memoryOwner!=account.email || memory.openings[topic]!=opening)return@LaunchedEffect
             if(question.isBlank())question=prompt
-            rotation.viewed(topic,bank,prompt)
+            if(prompt in bank)trail.note(prompt)
         }
         var step by remember(topic,prompt){mutableIntStateOf(-1)}
         Row(Modifier.fillMaxWidth().padding(top=2.dp,bottom=10.dp),verticalAlignment=Alignment.CenterVertically){
@@ -485,7 +501,7 @@ class MainActivity:ComponentActivity(){
                     }
                     Spacer(Modifier.width(1.dp).height(22.dp).background(muted.copy(alpha=.35f)))
                     VoiceCoachEntry(topic,prompt,compact=true,enabled=!loading,rotation=rotation){
-                        if(prompt in bank && question==prompt)question=""
+                        if(prompt in bank && question==prompt){refresh++;question=""}
                     }
                 }
             }
@@ -494,7 +510,7 @@ class MainActivity:ComponentActivity(){
         ModePicker(topic,!loading){
             if(topic!=it){topic=it; question="";prefs.edit().putString("goal",it).apply()}
         }
-        val custom=remember{mutableStateMapOf<String,String>()}
+        val custom=remember(owner){mutableStateMapOf<String,String>()}
         val extra=if(prompt in bank)custom[topic] else prompt
         val deck=remember(bank,extra){(bank+listOfNotNull(extra)).distinct()}
         val position=deck.indexOf(prompt)

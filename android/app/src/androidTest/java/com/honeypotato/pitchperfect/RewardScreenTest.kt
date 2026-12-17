@@ -99,7 +99,7 @@ class RewardScreenTest {
                     }
                 }
                 for(turn in 1..3){
-                    click("Start round")
+                    click("Timer only")
                     click(if(turn==3)"Finish drill" else "Next round")
                 }
                 find("Daily goal reached!")

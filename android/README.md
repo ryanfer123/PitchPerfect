@@ -2,15 +2,21 @@
 
 A native Smart Education prototype for students to practise a project viva, interview or pitch. Built with Kotlin, Jetpack Compose, CameraX, ML Kit Pose and Vosk. This project runs independently of the website.
 
+## Start with your voice
+
+Pick a goal, choose a stronger opening and try it aloud. Setup prepares bundled speech recognition on the phone. To add Gemma on a compatible phone, opt into the separate download (2.34 GB). Pause and resume as needed. The app checks the file before use. The developer installation script below is optional.
+
+The public build works as a guest. For accounts, configure the Supabase client separately. The current hosted prototype accepts email and password without checking ownership of new addresses. Password recovery still uses email.
+
 ## Review a take
 
 In a review, tap a flagged moment to see its tip and move the marker. The current review can show the volume trace for that take. History keeps the question, settings and summary with coaching cues. Tap **Improve my answer** to review the current transcript and request a rewrite with one follow-up. Choose **Practise this question** to open it as a new prompt. You can check the wording before starting the microphone. On the current review, tap or slide along the speaking rhythm curve to compare estimated pace by time interval. The curve needs at least ten seconds and recognised speech.
 
 ## Adaptive questions
 
-Practice has 15 bundled openings per mode. Switching topics or starting a fresh visit moves through each topic separately. Use the arrows, swipe or choose your own question to revisit a prompt. **Try again** on a review keeps the original. Tap the illustrated follow-up in a fresh review to practise the next question.
+Practice combines 15 bundled openings per mode with prompts based on your last eligible answer and delivery. Switching topics or starting a fresh visit moves through each topic separately. Use the arrows, swipe or choose your own question to revisit a prompt. **Try again** on a review keeps the original. Tap the illustrated follow-up in a fresh review to practise the next question.
 
-In **Voice rehearsal**, **Ask Pip** and answer reviews, Pip chooses what to probe from the role and the answer. For example, an interviewer can ask about individual responsibility after a group answer. An examiner can probe sampling bias. A judge can ask who pays. Timed sparring uses eight three-question scenarios per panel, each with gentle, standard and tough versions. A timed round does not listen.
+In **Voice rehearsal**, **Ask Pip** and answer reviews, Pip chooses what to probe from the role and the answer. For example, an interviewer can ask about individual responsibility after a group answer. An examiner can probe sampling bias. A judge can ask who pays. Timed sparring selects from eight starting scenarios per panel. Choose **Practise aloud** to let your answer shape the next question. **Timer only** keeps the scenario without opening the mic.
 
 Pip uses local rules to choose a short prompt, a deeper probe or a challenge. It can slow down its spoken reply. A direct request for help or several cues together can narrow the next question. A supported claim can invite a counterexample. A clear answer after help returns to a normal probe first. Gemma can phrase the follow-up using the conversation. Repeated wording and some common paraphrases are checked against recent questions. The fallback decks are finite and eventually cycle.
 
@@ -61,6 +67,8 @@ For panel questions, choose **Training → Sparring**. For a spoken rehearsal of
 
 ## Training and reviews
 
+**Start drill** opens the recommendation shown above it. With no history, Viva starts with Project viva, Interview with Placement interview and Pitch with Hackathon final. Completing an exercise advances that mode’s warm-up sequence. A chosen goal, recurring delivery cue or check-in can keep the same skill in focus with new material. During an interview, a short answer can change the very next question. Eligible spoken answers of at least 10 seconds and five recognised words also contribute to the profile’s local coaching summaries. Guided line readings retain their intended order.
+
 **Speak in beats** and **Project viva** each rotate through 12 scenarios per local profile. Reopen the drill or choose **Try again** to get another one. The pace exercise gives each sentence a time allowance based on word count. Project viva changes both the question and how much follow-up pressure to apply. A completed set counts towards progression. **Still tricky** and **Felt easier** can adjust the next level. Timers measure elapsed time only.
 
 On the session screen, tap a stage name to jump to that part of your answer, or move through it with **Back** and **Next**. Pip and **Hint** both open a phrase suggestion. **End & review** stays at the bottom.
@@ -77,11 +85,11 @@ Open **Progress → What Pip noticed** to see an observation and a suggested nex
 
 Use **Practice goal** in Account or Coach Pip to choose pace, fillers, flow, clarity, volume or posture. Automatic mode learns from speaking signals and voluntary drill check-ins. After training, **Felt easier** suggests a new challenge and **Still tricky** offers a smaller step. Local summaries are separated by profile.
 
-Tap the penguin on Practice, or **Ask Pip** from Training, Progress or a review. With Gemma installed, use suggested starters or type an answer. Pip receives the current question, practice settings and the two latest exchanges. A current review can include up to 460 characters of recognised speech. Outside a review the app can use the latest same-mode metrics. Leaving the conversation clears its messages. A chosen follow-up becomes the next practice prompt. If you complete a spoken session, its question becomes part of local history.
+Tap the penguin on Practice, or **Ask Pip** from Progress or a review. With Gemma installed, use suggested starters or type an answer. Pip receives the current question, practice settings and the two latest exchanges. A current review can include up to 460 characters of recognised speech. Outside a review the app can use the latest same-mode metrics. Leaving the conversation clears its messages. A chosen follow-up becomes the next practice prompt. If you complete a spoken session, its question becomes part of local history.
 
-- In **Training → Sparring**, pick a panel, pressure level and optional question. Type answers with Pip or attempt a timed set of three scripted prompts. Only the typed route uses your custom question. Pip asks a follow-up and provides coaching, without assigning a grade.
+- In **Training → Sparring**, pick a panel, pressure level and optional question. Choose **Live interview**. Your panel speaks first and the microphone opens after each spoken prompt. Answer in English, then pause or tap **Finish answer**. The next question responds to your answer, recent questions and delivery. After three turns you can review the transcript and one cue per turn. Optional camera coaching runs on the phone. Timed drills and an optional Gemma text mode are also available.
 - In **Training → Word game**, try usage, word stress or meaning. Word duel gives two people four different questions each and keeps scores for that match only.
-- In **Training → Keyword challenge**, draft a short answer with all three words. Open it in Practice for a spoken attempt. A review checks those exact words against recognised speech. Recognition errors affect this check.
+- In **Training → Keyword challenge**, say a short answer using all three words. Open it in Practice for a spoken attempt. A review checks those exact words against recognised speech. Recognition errors affect this check.
 - In a current **Review**, tap or slide along the speaking rhythm curve and choose **Rehearse this part**. Check the excerpt, choose text size and words per minute, then read it at that pace. This uses recognised words and their timestamps. The exercise never captures or splices audio.
 - **Progress → Set a date** offers shortcuts and a calendar. The suggested drill changes as the date approaches. **Account** switches light and dark themes.
 
@@ -112,7 +120,7 @@ The installed model uses [LiteRT-LM](https://ai.google.dev/edge/litert-lm/androi
 
 ## Progress and milestones
 
-Weekly activity uses confirmed days in India. The optional Daily warm-up widget shows the featured drill and number of rounds.
+Weekly activity uses confirmed days in India. The optional warm-up widget opens Training without displaying personal coaching details on the launcher.
 
 Tap a milestone to practise a speaking answer, the daily exercise or your next campus drill. Milestones use credited account activity.
 

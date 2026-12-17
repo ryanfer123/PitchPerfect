@@ -22,6 +22,19 @@ internal data class DrillPosition(val index: Int = 0, val practice: Int = 3) {
     }
 }
 
+// Without evidence, start with the chosen scenario and alternate speaking skills
+// with full answers. An explicit goal, observed habit or rating takes priority.
+internal fun warmupOrder(mode:String)=when(mode){
+    "Interview"->listOf("placement","sparring","pace","extempore","voice","clarity")
+    "Pitch"->listOf("pitch","pace","extempore","voice","sparring","clarity")
+    else->listOf("viva","pace","voice","extempore","posture","clarity")
+}
+internal fun warmupPick(plan:Suggestion,step:Int):Drill {
+    campusDrills.find{it.id==plan.drill}?.let{return it}
+    val order=warmupOrder(plan.mode)
+    return campusDrills.first{it.id==order[Math.floorMod(step,order.size)]}
+}
+
 // Each profile needs two small counters per drill. No transcript, recording or history is copied.
 internal class DrillRotation(private val prefs: SharedPreferences, private val rotationKey: String = "guest") {
     private fun key(id: String) = "rotation.v1.$rotationKey.$id"
@@ -32,6 +45,18 @@ internal class DrillRotation(private val prefs: SharedPreferences, private val r
 
     private fun save(id: String, state: DrillPosition) {
         prefs.edit().putInt(key(id), state.index * 10 + state.practice).apply()
+    }
+
+    fun featured(plan:Suggestion):Drill {
+        val step=prefs.getInt(key("warmup."+plan.mode),0)
+        return preview(warmupPick(plan,step))
+    }
+
+    fun completeWarmup(mode:String,id:String){
+        val k=key("warmup."+mode)
+        val step=prefs.getInt(k,0)
+        val order=warmupOrder(mode)
+        if(order[step%order.size]==id)prefs.edit().putInt(k,(step+1)%order.size).apply()
     }
 
     fun preview(base: Drill) = position(base.id).material(base)
@@ -87,7 +112,8 @@ internal class DrillRotation(private val prefs: SharedPreferences, private val r
     }
 
     fun panelRound(person: Panel, level: Pressure) =
-        panelDrill(person, level, position("panel.${person.name}").index)
+        adaptivePanelRound(person, level, position("panel.${person.name}").index,
+            trail(person), delivery(person.topic, "en").samples())
 
     // Keep only the next position. Never persist custom questions or transcripts.
     fun opening(mode:String,bank:List<String>):String =

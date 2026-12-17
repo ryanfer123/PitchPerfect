@@ -17,7 +17,7 @@ class LanguageTest {
     @Test fun coreJourneysCoverThreeIndianLanguages(){
         val controls=listOf("Practice","Training","Progress","Account","App language","Viva","Interview","Pitch",
             "Save","Continue","Next","Close","Back","Practice goal","Session settings","Pip reminders",
-            "Start practice","Sign in","Email me a sign-in link","Your progress","Weekly goal","Start round")
+            "Start practice","Sign in","Create account","Forgot password?","Send reset link","New password","Your progress","Weekly goal","Start round")
         val labels=controls+Focus.entries.map{it.title}+campusDrills.map{it.title}
         for(code in listOf("hi","mr","ta")) checkIn(code){
             assertEquals(code,appLocale.language)

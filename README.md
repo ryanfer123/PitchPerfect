@@ -2,12 +2,14 @@
 
 **A speaking coach for placement interviews, project vivas and pitches.** Give one answer and Pip builds a rehearsal exercise around the part worth practising next.
 
-[Open PitchPerfect](https://pitchperfect-mu.vercel.app/) · [Watch the demo](https://pitchperfect-mu.vercel.app/pitchperfect-demo.mp4) · [Android companion](android/README.md) · [Original iQOO project](https://pitchperfect-mu.vercel.app/iqoo)
+[![PitchPerfect, a speaking coach for interviews, vivas and pitches](public/screens/hero.webp)](https://pitchperfect-mu.vercel.app/studio)
+
+[**Open the studio**](https://pitchperfect-mu.vercel.app/studio) · [Product tour](https://pitchperfect-mu.vercel.app/) · [Watch the demo](https://pitchperfect-mu.vercel.app/pitchperfect-demo.mp4) · [Android companion](android/README.md) · [Original iQOO project](https://pitchperfect-mu.vercel.app/iqoo)
 
 ## Try it in a minute
 
 1. Choose **Interview** and select **Custom question**. Ask “How did your team reduce the lunch queue?”
-2. Record an answer or choose **Type instead**. Try “Basically, we had a long queue at our college canteen. I mean, we opened another counter. Basically, we cut the wait from ten minutes to five.”
+2. Choose **Record answer**. Say “Basically, we had a long queue at our college canteen. I mean, we opened another counter. Basically, we cut the wait from ten minutes to five.”
 3. Check the transcript and choose **Coach my answer**. Use the exercise to revise the answer, then choose **Rehearse this version** or take the **Panel follow-up**.
 
 Try a second answer that leaves out your own contribution. An interviewer can now ask which decision you made. A viva examiner might probe how you measured the wait.
@@ -19,17 +21,17 @@ The web app is the **Application** entry for [Burn The Chat](https://www.burnthe
 | What the speaker needs | What the generated tool lets them do |
 | --- | --- |
 | Fewer repeated phrases | **Trim** removes selected phrases and can restore the original. |
-| A clearer sequence | **Story** lets them edit and reorder the beats of the answer. |
-| A missing example or decision | **Detail** asks for the missing evidence and adds their words to the draft. |
-| More space between ideas | **Rhythm** steps through one spoken thought at a time. |
+| A clearer sequence | **Story** lets them re-record, edit or reorder individual beats. |
+| A missing example or decision | **Detail** lets them speak the missing fact, check the transcript and add it to the draft. |
+| More space between ideas | **Rhythm** lets them record the answer one thought at a time. |
 
 The [coaching logic](src/lib/coach.ts) combines wording, recent questions and practice patterns for the selected panel. Recorded answers can also supply estimated pace and pauses. These cues guide the exercise and difficulty. They cannot measure confidence or verify subject knowledge.
 
-The [Next.js route](src/app/api/coach/route.ts) sends a structured request to the OpenUI Gateway. The [validator](src/lib/validate.ts) parses the response, checks the component tree and rejects issues such as new numbers or repeated questions. The [renderer](src/app/page.tsx) uses only the [registered React components](src/lib/library.tsx). With no gateway key, a timeout, rate limiting or a rejected response, rules build an OpenUI exercise labelled **Local drill**. Review suggestions for accuracy before rehearsing.
+The [Next.js route](src/app/api/coach/route.ts) sends a structured request to the OpenUI Gateway. The [validator](src/lib/validate.ts) parses the response, checks the component tree and rejects issues such as new numbers or repeated questions. The [renderer](src/app/studio/page.tsx) uses only the [registered React components](src/lib/library.tsx). With no gateway key, a timeout, rate limiting or a rejected response, rules build an OpenUI exercise labelled **Local drill**. Review suggestions for accuracy before rehearsing.
 
 ## Run the web app
 
-Use Node.js 22.19 or later and npm. From the repository root, run `npm ci`, then `npm run dev`. Open [localhost:3000](http://localhost:3000). Typed practice works without microphone access or an account.
+Use Node.js 22.19 or later and npm. From the repository root, run `npm ci`, then `npm run dev`. Open [the studio](http://localhost:3000/studio). Typed practice works without microphone access or an account.
 
 For model-generated workshops, run `npm run generate:apiKey` and follow the OpenUI CLI sign-in, or set `THESYS_API_KEY` in an ignored `.env.local` file. Restart the server after configuration. Keep this variable server-side and set it separately in the deployment environment.
 
@@ -54,7 +56,20 @@ For a Chrome check using the bundled recording, install ffmpeg and Chrome, then 
 
 ## Android companion
 
-The separate [Kotlin and Jetpack Compose app](android/) supports voice practice, front-camera coaching and on-device speech recognition. The public checkout runs as a guest. Account sync requires a separately configured Supabase backend. The optional Gemma checkpoint is a separate download. The web workshop runs independently of these features.
+<p align="center">
+  <img alt="Choose your speaking goal" width="23%" src="public/screens/welcome.webp">
+  <img alt="Talk to Pip for a pacing drill" width="23%" src="public/screens/tip.webp">
+  <img alt="Select a sparring panel" width="23%" src="public/screens/panel.webp">
+  <img alt="Optional camera in a live interview" width="23%" src="public/screens/live-setup.webp">
+</p>
+
+**Sparring** puts you in a three-question interview. Pick a panel and pressure level. Listen to the question, answer aloud and pause to hand the floor back. A team answer can lead to a question about your contribution. A survey result can lead to a question about who was left out. Turn on the front camera for local framing and posture tips.
+
+**Start drill** chooses the first warm-up for your selected mode. Future picks use your practice goal, speaking patterns and feedback. A drill you found difficult can return with different material. Guided reading exercises keep a set order.
+
+**Talk to Pip** helps you work on a particular habit. Say “I rush” and Pip offers a breathing cue and a short drill. You can also record a keyword story, practise the opening of a script or repeat a tricky line.
+
+The separate [Kotlin and Jetpack Compose app](android/) supports voice practice, front-camera coaching and on-device speech recognition. The public checkout runs as a guest. Account sync requires a separately configured Supabase backend. On first launch, choose a goal, practise an opening and prepare the bundled speech engine. The optional 2.34 GB Gemma download adds local coaching on supported phones. The web workshop runs independently of these features.
 
 With JDK 17 and Android SDK 36 installed, run the following from the repository root.
 

@@ -20,7 +20,8 @@ internal fun Report.summary():Report? {
 
 internal data class PipMemory(
     val samples:List<Report> = emptyList(),
-    val notes:Map<String,Reflection> = emptyMap()
+    val notes:Map<String,Reflection> = emptyMap(),
+    val openings:Map<String,OpeningPlan> = emptyMap()
 ) {
     fun learn(report:Report, interrupted:Boolean=false):PipMemory {
         if(interrupted)return this
@@ -29,7 +30,7 @@ internal data class PipMemory(
         if(entry.date>0 && samples.any{it.topic==mode && it.date==entry.date})return this
         val keep=listOf(entry)+samples.filter{it.topic==mode}.take(capacity-1)+samples.filter{it.topic!=mode}
         val note=notes[mode]
-        return copy(samples=keep,notes=if(note!=null && note.turns<1)
+        return copy(samples=keep,openings=openings+(mode to openingPlan(report,samples)),notes=if(note!=null && note.turns<1)
             notes+(mode to note.copy(turns=note.turns+1)) else notes-mode)
     }
     fun rate(mode:String,drill:String,easier:Boolean):PipMemory =
@@ -94,7 +95,9 @@ internal data class PipMemory(
             .put(JSONArray(r.events.map{it.label})))}
         val feedback=JSONArray()
         notes.forEach{(mode,n)->feedback.put(JSONArray().put(mode).put(n.drill).put(n.easier).put(n.turns))}
-        return JSONObject().put("signals",rows).put("feedback",feedback).toString()
+        val plans=JSONArray()
+        openings.forEach{(mode,plan)->plans.put(JSONArray().put(mode).put(plan.angle.name).put(plan.tone.name))}
+        return JSONObject().put("signals",rows).put("feedback",feedback).put("openings",plans).toString()
     }
     companion object {
         fun decode(raw:String):PipMemory{
@@ -114,6 +117,15 @@ internal data class PipMemory(
                 val mode=a.getString(0)
                 val n=Reflection(a.getString(1),a.getBoolean(2),a.getInt(3))
                 if(mode in modes && n.drill in ratedDrills && n.turns in 0..1)memory=memory.copy(notes=memory.notes+(mode to n))
+            }
+            val plans=obj.optJSONArray("openings") ?: return memory
+            for(i in 0 until plans.length()){
+                val a=plans.optJSONArray(i) ?: continue
+                val mode=a.optString(0)
+                if(mode !in memory.openings)continue
+                val angle=OpeningAngle.entries.find{it.name==a.optString(1)} ?: continue
+                val tone=QuestionTone.entries.find{it.name==a.optString(2)} ?: continue
+                memory=memory.copy(openings=memory.openings+(mode to OpeningPlan(angle,tone)))
             }
             return memory
         }

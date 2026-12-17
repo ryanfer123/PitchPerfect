@@ -234,6 +234,31 @@ export function fallback(i: Input) {
     );
   if (i.mode === "Pitch" && /₹|\b(rupees?|lakh|crore|inr)\b/i.test(i.answer))
     options.unshift("Which cost would you check first against that amount?");
+  if (/\b(deadlines?|late|overdue|delayed|postponed)\b/i.test(i.answer))
+    options.unshift(
+      "Which part of the schedule could you change?",
+      "Who needed to know about the timing first?",
+    );
+  if (/\b(conflict|disagreed|argued|disagreement)\b/i.test(i.answer))
+    options.unshift(
+      "What did the other person want?",
+      "What would a fair compromise look like?",
+    );
+  if (/\b(budget|expenses?|costs?|funding)\b/i.test(i.answer))
+    options.unshift(
+      "Which expense would you protect if the budget shrank?",
+      "How did you estimate that cost?",
+    );
+  if (/\b(offline|connectivity|network)\b/i.test(i.answer))
+    options.unshift(
+      "What happens when the connection returns?",
+      "How would you handle two conflicting edits?",
+    );
+  if (/\b(errors?|bugs?|crashed|crash|outage)\b/i.test(i.answer))
+    options.unshift(
+      "How would you catch the same problem earlier?",
+      "What was the first sign of trouble?",
+    );
   if (team)
     options.unshift(
       proposal
@@ -375,4 +400,65 @@ export function cut(text: string, phrase: string) {
       .trim()
       .replace(/(^|[.!?] )([a-z])/g, (t) => t.toUpperCase()) || text
   );
+}
+
+// Keep only the chosen public prompt. The answer used to rank it stays in the current take.
+export function nextOpening(
+  pool: string[],
+  recent: { question: string; count: number; speed: number; fillers: number }[],
+  skipped: string[] = [],
+  answer = "",
+) {
+  const avoid = [...skipped, ...recent.map((r) => r.question)].filter((q) =>
+    pool.includes(q),
+  );
+  const unused = pool.filter((q) => !avoid.includes(q));
+  const candidates = unused.length
+    ? unused
+    : pool.filter((q) => q !== avoid[0]);
+  const habit = behaviour(recent);
+  const latest = recent[0];
+  const focus =
+    habit === "none" && latest
+      ? latest.speed > 175
+        ? "pace"
+        : latest.fillers >= 2
+          ? "fillers"
+          : latest.count < 20
+            ? "depth"
+            : "none"
+      : habit;
+  const links = [
+    [/\b(we|our|team|group)\b/i, /responsibility|teammate|team|group/i],
+    [/\b(cost|budget|price|pay|rupees)\b/i, /budget|pay|cost|buying/i],
+    [
+      /\b(measured|surveyed|survey|sample|data)\b/i,
+      /assumption|reliable|measurement|pilot|data/i,
+    ],
+    [
+      /\b(failed|error|failure|missed|bug)\b/i,
+      /mistake|fail|break|incomplete/i,
+    ],
+    [
+      /\b(conflict|disagreed|disagreement)\b/i,
+      /group|unpopular|managers|feedback/i,
+    ],
+  ];
+  function score(q: string) {
+    const fit = links.some(
+      ([said, probe]) => said.test(answer) && probe.test(q),
+    )
+      ? 6
+      : 0;
+    const bonus =
+      focus === "depth" && /how|which|decision|result|example/i.test(q)
+        ? 3
+        : focus === "pace" && /one |first|simpler|without using jargon/i.test(q)
+          ? 3
+          : focus === "fillers"
+            ? Math.max(0, 17 - words(q)) * 0.25
+            : 0;
+    return fit + bonus + (unused.length ? 0 : avoid.indexOf(q) * 10);
+  }
+  return candidates.sort((a, b) => score(b) - score(a))[0] ?? pool[0];
 }

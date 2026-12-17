@@ -157,7 +157,7 @@ private enum class Step { Ready, First, Breath, Second, Done }
             HorizontalDivider(Modifier.weight(1f),color=muted.copy(alpha=.4f))
         }
         Phrase(line.after,step==Step.Second)
-        Text("Read aloud. The mic stays off.",Modifier.padding(top=14.dp),color=muted,fontSize=16.sp)
+        Text("The guide runs without the microphone.",Modifier.padding(top=14.dp),color=muted,fontSize=16.sp)
         DialogAction(when {
             active -> "Stop guide"
             step==Step.Done -> "Repeat guide"
@@ -165,6 +165,10 @@ private enum class Step { Ready, First, Breath, Second, Done }
         }){step=if(active)Step.Ready else Step.First}
         TextButton({slow=!slow},Modifier.fillMaxWidth().heightIn(min=48.dp),enabled=!active){
             Text(if(slow)"Use normal pace" else "Use slower pace",fontSize=17.sp,color=if(active)muted else ink)
+        }
+        if (!active) {
+            val text = "${line.before} ${line.after}"
+            QuickTake(text, 12, "Interview", line = text)
         }
         ReviewBackButton(Modifier.fillMaxWidth(),close)
     }

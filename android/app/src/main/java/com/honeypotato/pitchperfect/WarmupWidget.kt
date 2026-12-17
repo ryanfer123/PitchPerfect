@@ -5,12 +5,10 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.ComponentName
-import java.time.ZoneId
 import android.content.Intent
 import android.widget.RemoteViews
-import java.time.LocalDate
 
-// Share just a drill title and weekly day count with the launcher.
+// Keep personalised drill choices off the launcher.
 internal fun refreshWarmup(context:Context){
     val manager=AppWidgetManager.getInstance(context)
     val ids=manager.getAppWidgetIds(ComponentName(context,WarmupWidget::class.java))
@@ -28,12 +26,10 @@ class WarmupWidget : AppWidgetProvider() {
         }
         val shortcut = PendingIntent.getActivity(context, 0, intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val today=LocalDate.now()
-        val index = Math.floorMod(today.toEpochDay().toInt(), campusDrills.size)
-        val rounds=campusDrills[index].turns.size
+        val rounds=campusDrills.first().turns.size
         return RemoteViews(context.packageName, R.layout.warmup_widget).apply {
             setTextViewText(R.id.weekly_progress,"Warm up · $rounds rounds")
-            setTextViewText(R.id.drill_title, campusDrills[index].title)
+            setTextViewText(R.id.drill_title, "Open your next drill")
             setOnClickPendingIntent(R.id.open_drills, shortcut)
         }
     }
