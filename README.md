@@ -4,7 +4,7 @@
 
 [![PitchPerfect, a speaking coach for interviews, vivas and pitches](public/screens/hero.webp)](https://pitchperfect-mu.vercel.app/studio)
 
-[**Open the studio**](https://pitchperfect-mu.vercel.app/studio) · [Product tour](https://pitchperfect-mu.vercel.app/) · [Web demo](https://pitchperfect-mu.vercel.app/pitchperfect-demo.mp4) · [Android demo](https://pitchperfect-mu.vercel.app/pitchperfect-live.mp4) · [Download Android preview](https://github.com/ryanfer123/PitchPerfect/releases/tag/android-v1.1.0-preview)
+[**Open the studio**](https://pitchperfect-mu.vercel.app/studio) · [Product tour](https://pitchperfect-mu.vercel.app/) · [Web demo](https://pitchperfect-mu.vercel.app/pitchperfect-demo.mp4) · [Android demo](https://pitchperfect-mu.vercel.app/pitchperfect-live.mp4) · [Download Android 1.2.0](https://github.com/ryanfer123/PitchPerfect/releases/tag/android-v1.2.0)
 
 ## Try it in a minute
 
@@ -65,7 +65,9 @@ For a Chrome check using the bundled recording, install ffmpeg and Chrome, then 
   <img alt="Optional camera in a live interview" width="23%" src="public/screens/live-setup.webp">
 </p>
 
-**Android 1.1.0** runs as a guest and installs alongside 1.0.1. Your older preview keeps its own data. The optional Gemma model downloads separately.
+**[Android 1.2.0](https://github.com/ryanfer123/PitchPerfect/releases/tag/android-v1.2.0)** supports email and password sign-in. Your profile, completed drills, practice goals, supported settings, streak and XP come back when you sign in again. Check **Account** for a successful sync before uninstalling.
+
+Guest progress and local reviews stay on the device. The new app installs alongside the older guest previews and cannot import their data. Keep your previous installation if you need its history.
 
 **Sparring** lets you pick a [panel](docs/sparring-sources.md), topic, pressure level and 1, 2, 3 or 5 minutes of speaking time. Pip’s questions and processing time don’t use up the clock. Listen to the question, answer aloud and pause to hand the floor back. A team answer can lead to a question about your contribution. A survey result can lead to a question about who was left out. Turn on the front camera for local framing and posture tips.
 
@@ -77,7 +79,7 @@ On a supported phone, [Gemma](android/app/src/main/java/com/honeypotato/pitchper
 
 **Talk to Pip** helps you work on a particular habit. Say “I rush” and Pip offers a breathing cue and a short drill. You can also record a keyword story, practise the opening of a script or repeat a tricky line.
 
-The separate [Kotlin and Jetpack Compose app](android/) supports voice practice, front-camera coaching and on-device speech recognition. The public checkout runs as a guest. Account sync requires a separately configured Supabase backend. On first launch, choose a goal, practise an opening and prepare the bundled speech engine. The optional 2.34 GB Gemma download adds local coaching on supported phones. The web workshop runs independently of these features.
+The separate [Kotlin and Jetpack Compose app](android/) supports voice practice, front-camera coaching and on-device speech recognition. The official APK connects to Supabase. For source builds, follow the [Android setup](android/README.md#build). On first launch, choose a goal, practise an opening and prepare the bundled speech engine. The optional 2.34 GB Gemma download adds local coaching on supported phones. The web workshop runs independently of these features.
 
 With JDK 17 and Android SDK 36 installed, run the following from the repository root.
 

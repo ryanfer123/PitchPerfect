@@ -22,7 +22,7 @@
     <action android:name="android.intent.action.VIEW"/>
     <category android:name="android.intent.category.DEFAULT"/>
     <category android:name="android.intent.category.BROWSABLE"/>
-    <data android:scheme="${applicationId}" android:host="auth" android:path="/login"/>
+    <data android:scheme="com.honeypotato.pitchperfect" android:host="auth" android:path="/login"/>
    </intent-filter>
   </activity>
   <receiver android:name=".PipReminderReceiver" android:exported="false"/>

@@ -350,7 +350,10 @@ private fun ColumnScope.SignIn(
         Penguin(Modifier.size(if(compact)58.dp else 112.dp),mode=if(error!=null)1 else if(email.isNotBlank())2 else 0,
             interactive=true,talking=busy,eyesClosed=typingPassword,look=if(creating)PipLook.Greeting else practiceLook(2))
     }
-    if(!compact)Text(if(creating)uiLabel("Save your streak and XP.") else uiLabel("Sign in to restore your streak and XP."),
+    if(!compact)Text(if(appLanguage=="en") {
+        if(creating) "Save your drills, goals, streak and XP across devices."
+        else "Sign in to restore your drills, goals, streak and XP."
+    } else if(creating)uiLabel("Save your streak and XP.") else uiLabel("Sign in to restore your streak and XP."),
         fontSize=17.sp,lineHeight=23.sp,color=muted,modifier=Modifier.padding(bottom=22.dp))
     val field=Modifier.fillMaxWidth().heightIn(min=58.dp)
     val colours=OutlinedTextFieldDefaults.colors(
@@ -566,7 +569,7 @@ private fun ColumnScope.Profile(scope: CoroutineScope, account: Account, email: 
     }
 }
 
-@Composable private fun BackupStatus(account:Account){
+@Composable internal fun BackupStatus(account:Account){
     val state=account.backupState
     if(state==BackupState.Guest)return
     val label=when(state){

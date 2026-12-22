@@ -3,31 +3,41 @@ plugins {
     id("org.jetbrains.kotlin.android") version "2.3.0"
     id("org.jetbrains.kotlin.plugin.compose") version "2.3.0"
 }
-// The public checkout runs in guest mode. Account configuration is optional.
-val clientFile = file("src/main/assets/client.json")
-val client = if (clientFile.exists()) groovy.json.JsonSlurper().parse(clientFile) as Map<*, *>
-    else mapOf("url" to "", "publishable" to "")
+// A release may only be built with a public Supabase client. The settings
+// file is build input, never an Android asset. Debug builds may run offline.
+val clientFile = providers.environmentVariable("PITCHPERFECT_CLIENT_FILE")
+    .map { file(it) }.getOrElse(rootProject.file("client.local.json"))
+check(!file("src/main/assets/client.json").exists()) {
+    "Move assets/client.json to android/client.local.json before building."
+}
+val client = if (clientFile.isFile) groovy.json.JsonSlurper().parse(clientFile) as Map<*, *>
+    else emptyMap<String, String>()
+val serviceUrl = (client["url"] as? String).orEmpty().trimEnd('/')
+val publishable = (client["publishable"] as? String).orEmpty()
+val configured = serviceUrl.matches(Regex("https://[a-z0-9]+[.]supabase[.]co")) &&
+    publishable.matches(Regex("sb_publishable_[A-Za-z0-9_-]+")) &&
+    client.keys == setOf("url","publishable")
+check(!clientFile.exists() || configured) { "Expected only a Supabase URL and a publishable key." }
+val checkReleaseClient = tasks.register("checkReleaseClient") {
+    doLast { check(configured) { "Android releases require a configured Supabase client." } }
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(checkReleaseClient) }
 android {
     namespace = "com.honeypotato.pitchperfect"
     compileSdk = 36
     defaultConfig {
-        applicationId = "com.honeypotato.pitchperfect"
+        applicationId = "app.pitchperfect.coach"
         minSdk = 26
-        buildConfigField("String", "SUPABASE_URL", "\""+client["url"]+"\"")
-        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\""+client["publishable"]+"\"")
+        buildConfigField("String", "SUPABASE_URL", "\""+serviceUrl+"\"")
+        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\""+publishable+"\"")
         targetSdk = 36
-        versionCode = 24
+        versionCode = 25
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionName = "1.1.0"
+        versionName = "1.2.0"
         ndk { abiFilters += listOf("arm64-v8a","x86_64") }
     }
     buildTypes {
-        create("preview") {
-            initWith(getByName("release"))
-            applicationIdSuffix = ".preview110"
-            versionNameSuffix = "-preview"
-            manifestPlaceholders["appLabel"] = "PitchPerfect 1.1 Preview"
-        }
+        getByName("debug") { applicationIdSuffix = ".debug" }
     }
     defaultConfig.manifestPlaceholders["appLabel"] = "PitchPerfect"
     buildFeatures { compose = true; buildConfig = true }

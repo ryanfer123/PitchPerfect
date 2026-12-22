@@ -8,3 +8,6 @@ local.properties
 
 *.litertlm
 *.part
+
+/client.local.json
+*.p12

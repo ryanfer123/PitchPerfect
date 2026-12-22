@@ -179,7 +179,7 @@ class MainActivity:ComponentActivity(){
             }
         }
     }
-    override fun onStart(){super.onStart(); active=true;rewards.refresh();if(account.backupState==BackupState.Pending)account.retryBackup()}
+    override fun onStart(){super.onStart(); active=true;rewards.refresh();if(account.email!=null)account.retryBackup()}
     override fun onStop(){
         active=false
         interrupted=true

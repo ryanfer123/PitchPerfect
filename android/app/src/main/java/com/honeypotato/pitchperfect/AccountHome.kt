@@ -40,6 +40,7 @@ private val face=FontFamily(Font(R.font.dm))
         Text(if(email==null)uiLabel("Sign in") else uiLabel("Manage account"),fontFamily=face,fontSize=18.sp)
         Glyph("Go",Modifier.padding(start=9.dp).size(20.dp),charcoal)
     }
+    if (email != null) BackupStatus(account)
     SettingsHeading(uiLabel("Coaching"))
     Column(Modifier.fillMaxWidth().background(wash,RoundedCornerShape(22.dp))){
         SettingRow(uiLabel("Practice goal"),"trophy",uiLabel(focus.title)){choosing=true}

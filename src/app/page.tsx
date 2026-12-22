@@ -12,8 +12,8 @@ import {
 import Image from "next/image";
 import { Preview, Film } from "./preview";
 import "./product.css";
-const androidRelease = "https://github.com/ryanfer123/PitchPerfect/releases/tag/android-v1.1.0-preview";
-const androidApk = "https://github.com/ryanfer123/PitchPerfect/releases/download/android-v1.1.0-preview/pitchperfect-android-1.1.0-preview.apk";
+const androidRelease = "https://github.com/ryanfer123/PitchPerfect/releases/tag/android-v1.2.0";
+const androidApk = "https://github.com/ryanfer123/PitchPerfect/releases/download/android-v1.2.0/pitchperfect-android-1.2.0.apk";
 
 export const metadata = {
   title: "PitchPerfect · Practise for the real thing",
@@ -45,7 +45,11 @@ const kit = [
 const faq = [
   [
     "What can I try right now?",
-    "The web studio is free to try without an account. Record in English or type your answer. Pick a time limit, listen to a question, or write your own. The Android preview is a separate download from GitHub. It supports Android 8 and later on arm64 or x86_64 devices and runs without an account.",
+    "The web studio is free to try without an account. Record in English or type your answer. Pick a time limit, listen to a question, or write your own. On Android, you can practise as a guest or sign in with email and password to keep your progress.",
+  ],
+  [
+    "What comes back when I reinstall the app?",
+    "Check Account for a successful sync before uninstalling. Sign in with the same email and password to restore your profile, completed drills, goals, settings, streak and XP. Reviews and Pip’s coaching history stay on the phone. This release installs separately from older guest previews, so keep the old app if you need its history.",
   ],
   [
     "How does Pip pick a follow-up?",
@@ -151,8 +155,8 @@ export default function Product() {
             <a className="go sun" href={androidApk}>
               <Download aria-hidden="true" /> Download Android APK
             </a>
-            <p>Guest preview 1.1.0 · Android 8+ · arm64 or x86_64 · ~200 MiB.</p>
-            <p>Installs alongside 1.0.1 with separate practice history.</p>
+            <p>Version 1.2.0 · Android 8+ · arm64 or x86_64 · ~200 MiB.</p>
+            <p>Sign in to save your drills, goals, streak and XP.</p>
             <a className="more" href={androidRelease}>
               Release notes and checksum <ArrowUpRight aria-hidden="true" />
             </a>

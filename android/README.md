@@ -1,4 +1,4 @@
-# PitchPerfect for Android 1.1.0
+# PitchPerfect for Android 1.2.0
 
 A native Smart Education prototype for students to practise a project viva, interview or pitch. Built with Kotlin, Jetpack Compose, CameraX, ML Kit Pose and Vosk. This project runs independently of the website.
 
@@ -6,7 +6,9 @@ A native Smart Education prototype for students to practise a project viva, inte
 
 Pick a goal, choose a stronger opening and try it aloud. Setup prepares bundled speech recognition on the phone. To add Gemma on a compatible phone, opt into the separate download (2.34 GB). Pause and resume as needed. The app checks the file before use. The developer installation script below is optional.
 
-The public build works as a guest. For accounts, configure the Supabase client separately. The current hosted prototype accepts email and password without checking ownership of new addresses. Password recovery still uses email.
+[Download the signed APK](https://github.com/ryanfer123/PitchPerfect/releases/tag/android-v1.2.0). Sign in with email and password during onboarding or from **Account** to save progress to Supabase. Registration currently skips email confirmation. Use an address you control for password recovery. Guest mode is optional.
+
+Version 1.2.0 uses a permanent application ID and release signer. It installs alongside the older 1.1.0 and 1.0.1 guest previews. Keep those apps to retain their local history.
 
 ## Review a take
 
@@ -33,7 +35,7 @@ On Practice, tap or slide between **Voice** and **Live**, then tap **Start**. Ch
 
 The timer on Practice opens the same session controls as **Account → Session settings**. Swipe a question in either direction, tap the arrow for the next one or tap the question number to choose or write a prompt. Tap the numbered outline for a phrase hint. After signing in, open **Progress** and tap the streak or XP meter for dates, current and best streaks, and XP. A qualifying spoken answer earns 10 XP and the first completion of a distinct solo drill each day earns 5 XP. A spoken answer needs voice, 10 seconds and 5 recognised words. The goal is 20 XP and the cap is 50 per day in India. A single qualifying activity keeps the streak going.
 
-Guests can practise without signing in. Supabase calculates streaks and XP from confirmed credit. After sign-in, automatic backup merges completed drills and saves the practice goal, weekly target, planned event and date, reminder hour, theme, session settings and language preferences. Check **Account → Manage account** for the current status. If a save is pending, reconnect and wait for confirmation before uninstalling. On a fresh install, sign in to the same account to restore the backup. Grant Android permissions again as needed.
+Guests can practise without signing in. Supabase calculates streaks and XP from confirmed credit. After sign-in, automatic backup merges completed drills and saves the practice goal, weekly target, planned event and date, reminder hour, theme, session settings and language preferences. Check **Account** or **Manage account** for sync status. If a save is pending, reconnect and wait for confirmation before uninstalling. On a fresh install, sign in to the same account to restore the backup. Grant Android permissions again as needed.
 
 Recordings, transcripts, review history, ignored words, drill rotation and personal coaching samples are excluded from the backup. Reinstall the optional Gemma model separately after uninstalling. Completing a drill while signed in can earn XP. Restoring a checkmark cannot.
 
@@ -95,7 +97,9 @@ Tap the penguin on Practice, or **Ask Pip** from Progress or a review. With Gemm
 
 ## Build
 
-The public checkout builds in guest mode. For an independently configured Supabase backend, supply its URL and publishable client key in the ignored file `app/src/main/assets/client.json` with fields `url` and `publishable`. The hosted database functions, policies and login redirect configuration are separate prerequisites for accounts. Never put a server key here.
+Debug builds work as a guest without configuration. Release builds require an ignored `android/client.local.json` or `PITCHPERFECT_CLIENT_FILE` pointing to a file outside Android assets. Supply only the project URL and an `sb_publishable_` client key in the JSON fields `url` and `publishable`. Never include a server key. The hosted backend needs email/password auth, the existing recovery redirect, owner-only training completions and the authenticated practice progress function.
+
+Build with `./gradlew :app:assembleRelease` from this directory. From the repository root, run `bash android/scripts/sign-release.sh "$ANDROID_HOME/build-tools/36.0.0" dist` with `PITCHPERFECT_KEYSTORE` pointing to the persistent release keystore (alias `pitchperfect`) and `PITCHPERFECT_STORE_PASSWORD` supplied by your secure signing environment. The script checks the application ID, version, signature, native architectures, alignment and compiled client before writing the APK and its SHA-256 file. Preserve the signer for future updates.
 
 Open this folder in Android Studio. Use JDK 17, Android SDK 36 and Gradle 8.14.3 through the included wrapper. Android 8 or later, arm64-v8a or x86_64. The first build resolves dependencies over the network.
 
