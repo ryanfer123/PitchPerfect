@@ -12,7 +12,7 @@ const hooks = registerHooks({
   resolve(specifier, context, next) {
     if (
       context.parentURL?.endsWith("/api/question/program.ts") &&
-      specifier === "../../studio/panel"
+      (specifier === "../../studio/panel" || specifier === "../../../lib/openui-envelope")
     )
       return next(specifier + ".ts", context);
     return next(specifier, context);
@@ -31,7 +31,7 @@ test("gateway and bare OpenUI Lang questions render the same canonical panel", (
     "]]>openui:content?thesys=true\n```openui-lang\n" +
     program +
     "\n```\n]]>openui:end";
-  for (const raw of [program, wrapped])
+  for (const raw of [program, wrapped, wrapped.replace("true", "true&libraryVersion=pitchperfect")])
     assert.deepEqual(validateQuestion(raw, [], "measurements"), {
       program,
       text,

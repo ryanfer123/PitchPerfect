@@ -399,7 +399,7 @@ export default function Studio() {
         setInfo("No clear words detected. Play the take back or try typing.");
     } catch {
       setInfo(
-        "Couldn’t load local speech recognition. Replay the audio and type what you said.",
+        "Your recording is still here. Try transcribing again or replay it and type your answer.",
       );
     } finally {
       setOfflineBusy(false);

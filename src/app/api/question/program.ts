@@ -1,3 +1,4 @@
+import { unwrapProgram } from "../../../lib/openui-envelope";
 import {
   createLibrary,
   createParser,
@@ -112,16 +113,7 @@ export function validateQuestion(
   topic: string,
 ) {
   if (raw.length > 1200) return null;
-  const unwrapped = raw
-    .trim()
-    .replace(
-      /^\]\]>openui:content\?thesys=true\s*([\s\S]*?)\s*\]\]>openui:end$/,
-      "$1",
-    );
-  const source = (
-    unwrapped.match(/^```(?:openui-lang|openui)?\s*([\s\S]*?)```$/)?.[1] ??
-    unwrapped
-  ).trim();
+  const source = unwrapProgram(raw);
   if (!/^root\s*=\s*PanelQuestion\(\s*"(?:\\.|[^"\\])*"\s*\)$/.test(source))
     return null;
   const { root, meta } = parser.parse(source);

@@ -64,13 +64,23 @@ export function Preview() {
 export function Film() {
   const dialog = useRef<HTMLDialogElement>(null),
     film = useRef<HTMLVideoElement>(null);
+  const [failed, setFailed] = useState(false);
+  function playFilm() {
+    const player = film.current;
+    if (!player) return;
+    setFailed(false);
+    if (player.error) player.load();
+    void player.play().catch((error) => {
+      if (dialog.current?.open && error.name !== "AbortError") setFailed(true);
+    });
+  }
   return (
     <>
       <button
         className="movieBtn"
         onClick={() => {
           dialog.current?.showModal();
-          void film.current?.play().catch(() => {});
+          playFilm();
         }}
       >
         <Play aria-hidden="true" fill="currentColor" />
@@ -93,6 +103,9 @@ export function Film() {
         </button>
         <video
           ref={film}
+          onError={() => setFailed(true)}
+          onPlaying={() => setFailed(false)}
+          hidden={failed}
           controls
           playsInline
           preload="none"
@@ -105,6 +118,13 @@ export function Film() {
             label="English"
           />
         </video>
+        {failed && (
+          <div className="filmRecovery">
+            <p role="status">The demo couldn’t play. Check your connection and try again.</p>
+            <button onClick={playFilm}>Retry playback</button>
+            <a href="/pitchperfect-demo.mp4">Open video directly</a>
+          </div>
+        )}
       </dialog>
     </>
   );

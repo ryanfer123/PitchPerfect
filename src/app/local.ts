@@ -4,14 +4,22 @@ type WindowModel = Window & { Vosk?: { Model: typeof Model } };
 let engine: Promise<Model> | undefined;
 async function load() {
   const w = window as WindowModel;
-  if (!w.Vosk)
-    await new Promise<void>((resolve, reject) => {
+  // Retry only the script on transient connection changes. A model download
+  // is much larger and needs another explicit request if it fails.
+  for (let attempt = 0; !w.Vosk && attempt < 2; attempt++) {
+    const loaded = await new Promise<boolean>((resolve) => {
       const script = document.createElement("script");
       script.src = "/vosk.js";
-      script.onload = () => resolve();
-      script.onerror = reject;
+      script.onload = () => resolve(true);
+      script.onerror = () => {
+        script.remove();
+        resolve(false);
+      };
       document.head.append(script);
     });
+    if (loaded || attempt === 1 || !navigator.onLine) break;
+    await new Promise((resolve) => setTimeout(resolve, 900));
+  }
   if (!w.Vosk) throw Error("Worker unavailable");
   const model = new w.Vosk.Model(
     new URL("/english-in.tar.gz", location.href).href,

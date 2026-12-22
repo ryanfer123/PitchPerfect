@@ -7,6 +7,7 @@ const hooks = registerHooks({
   resolve(specifier, context, next) {
     if (!context.parentURL?.endsWith("/src/lib/validate.ts"))
       return next(specifier, context);
+    if (specifier === "./openui-envelope") return next("./openui-envelope.ts", context);
     if (specifier === "./coach") return next("./coach.ts", context);
     if (specifier.endsWith(".json")) {
       return {
@@ -118,4 +119,22 @@ test("reject broken, duplicate, non-workshop and ungrounded responses", () => {
   ]) {
     assert.equal(validate(raw, take), null, raw);
   }
+});
+
+test("accept one PitchPerfect gateway frame while preserving workshop checks", () => {
+  const frame = (s) =>
+    "]]>openui:content?thesys=true&libraryVersion=pitchperfect\n" +
+    s + "\n]]>openui:end";
+  const body = program('Detail("What did you test?", "I asked…")');
+  assert.equal(validate(frame(body), take), body);
+  assert.equal(validate(frame(body).replace("&libraryVersion=pitchperfect", ""), take), body);
+  for (const raw of [
+    frame(body).replace("pitchperfect", "another"),
+    frame(body).replace("]]>openui:end", ""),
+    frame(body) + frame(body),
+    "Advice\n" + frame(body),
+    frame("Plain chat"),
+    frame(program('Detail("What changed?", "I saved ₹500 by…")')),
+    frame(program('Trim(["Um"])', take.question)),
+  ]) assert.equal(validate(raw, take), null);
 });

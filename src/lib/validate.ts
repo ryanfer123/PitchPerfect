@@ -1,3 +1,4 @@
+import { unwrapProgram } from "./openui-envelope";
 import { createParser } from "@openuidev/lang-core";
 import spec from "../generated/spec.json";
 import { cues, duplicate, locate, type Input } from "./coach";
@@ -84,7 +85,8 @@ function safeCut(phrase: string, input: Input) {
   return true;
 }
 export function validate(raw: string, i: Input) {
-  const body = (raw.match(/```openui-lang\s*([\s\S]*?)```/)?.[1] ?? raw).trim();
+  if (raw.length > 4500) return null;
+  const body = unwrapProgram(raw);
   if (
     body.length > 4200 ||
     !/^root\s*=\s*Workshop\(/.test(body) ||

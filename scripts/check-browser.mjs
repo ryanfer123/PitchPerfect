@@ -4,6 +4,7 @@
  *   node scripts/check-browser.mjs http://127.0.0.1:3000
  * Uses a fresh browser profile, a simulated microphone and the bundled viva.
  * Generates a Viva opening on Study groups, then submits the fixture transcript.
+ * Set CHECK_RECOVERY=1 to simulate failed video and speech-script requests.
  * Set REQUIRE_GATEWAY=1 to fail if a local OpenUI drill was returned.
  */
 import assert from "node:assert/strict";
@@ -69,6 +70,27 @@ try {
       `${stage} overflow, width ${width}px`,
     );
   };
+  let scriptLoads = 0;
+  const checkRecovery = process.env.CHECK_RECOVERY === "1";
+  if (checkRecovery) {
+    const movie = "**/pitchperfect-demo.mp4";
+    await page.route(movie, (route) => route.abort("failed"));
+    await page.goto(root);
+    await page.locator(".movieBtn").click();
+    const retry = page.getByRole("button", { name: "Retry playback" });
+    await retry.waitFor();
+    assert.equal(
+      await page.getByText("Open video directly").getAttribute("href"),
+      "/pitchperfect-demo.mp4",
+    );
+    await page.unroute(movie);
+    await retry.click();
+    await page.waitForFunction(() => document.querySelector("video").currentTime > 0);
+    await click("Close video");
+    await page.route("**/vosk.js", (route) =>
+      ++scriptLoads === 1 ? route.abort("failed") : route.continue(),
+    );
+  }
   await page.goto(new URL("/studio", root).href);
   await page.evaluate(() => document.fonts.ready);
   await click("Viva");
@@ -98,6 +120,7 @@ try {
     null,
     { timeout: 90000 },
   );
+  if (checkRecovery) assert.equal(scriptLoads, 2);
   const transcript = await entry.inputValue();
   assert.match(transcript, /study group/i);
   assert.match(transcript, /students?/i);
