@@ -45,10 +45,15 @@ class QuestionDeviceTest:SheetDeviceTestBase(){
             transcript="We worked as a team and finished the prototype.")
         var selected=""
         render({Review(take,null,false,{}){selected=it}}){
-            tab("Your interviewer asks")
+            val label="Your interviewer asks"
+            val deadline=android.os.SystemClock.uptimeMillis()+30000L
+            while(bounds(ui.rootInActiveWindow,label)==null && android.os.SystemClock.uptimeMillis()<deadline){
+                android.os.SystemClock.sleep(100)
+            }
             capture("question112")
-            press("What did you personally contribute?")
-            assertEquals("What did you personally contribute?",selected)
+            press(label)
+            assertTrue(selected.endsWith("?"))
+            assertNotEquals(take.question,selected)
         }
     }
 

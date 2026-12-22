@@ -150,6 +150,14 @@
   font-size: clamp(32px, 4.6vw, 62px);
   margin-top: 10px;
 }
+.product .demoSection .androidFilm {
+  display: inline-block;
+  padding-block: 14px 10px;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-weight: 600;
+}
 .product .demoSection .movieBtn {
   display: inline-flex;
   align-items: center;

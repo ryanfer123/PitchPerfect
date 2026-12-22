@@ -95,25 +95,39 @@ class NavGestureTest {
     }
 
     private fun expectOpening(person: Panel) {
-        val candidates = List(panelCaseCount(person)) { panelDrill(person, Pressure.Real, it).turns.first().prompt }
-        repeat(40) {
-            val root = ui.rootInActiveWindow
-            if (candidates.any { bounds(root, it) != null }) return
-            SystemClock.sleep(100)
+        tab(person.title)
+        val until=SystemClock.elapsedRealtime()+35000
+        if(Gemma.ready(inst.targetContext)){
+            while(SystemClock.elapsedRealtime()<until){
+                if(bounds(ui.rootInActiveWindow,"Type instead")!=null)return
+                SystemClock.sleep(200)
+            }
+            capture("failed-panel")
+            error("Generation failed for ${person.title}")
         }
-        error("Missing opening for ${person.title}")
     }
 
     @Test fun slideModesAndPanel() {
         ActivityScenario.launch(MainActivity::class.java).use {
             tab("Start practice")
             SystemClock.sleep(500)
+            press("Viva")
+            tab("Problem")
+            capture("before-swipe")
             slide("Viva", "Pitch") { tab("Problem") }
+            capture("after-swipe")
             tab("Solution")
             slide("Pitch", "Interview")
             tab("Impact")
             press("Viva")
             tab("Problem")
+        }
+    }
+
+    @Test fun panelTopicsAndSpeakingTime(){
+        ActivityScenario.launch(MainActivity::class.java).use {
+            tab("Start practice")
+            SystemClock.sleep(600)
             press("Training")
             tab("Talk to Pip")
             assertNull(bounds(ui.rootInActiveWindow,"Ask Pip"))
@@ -122,15 +136,43 @@ class NavGestureTest {
             slide("All drills", "Tools")
             press("Sparring")
             tab("Choose a panel")
+            tab("Study groups")
+            capture("panel-topic")
+            press("Study groups")
+            capture("generating")
+            if(Gemma.ready(inst.targetContext)){
+                val until=SystemClock.elapsedRealtime()+35000
+                while(bounds(ui.rootInActiveWindow,"Type instead")==null && SystemClock.elapsedRealtime()<until)SystemClock.sleep(200)
+                tab("Type instead")
+            }else press("Use guided prompts")
             capture("panel")
+            tab("Timed drill · 2 min")
+            // The generated opening can reflow the panel above the slider.
+            if(android.os.Build.VERSION.SDK_INT>=33)ui.clearCache()
+            slide("2 minutes speaking time","5 minutes speaking time")
+            capture("duration")
+            tab("Timed drill · 5 min")
+            SystemClock.sleep(400)
+            if(android.os.Build.VERSION.SDK_INT>=33)ui.clearCache()
+            press("1 minute speaking time")
+            capture("duration-one")
+            tab("Timed drill · 1 min")
             press("Live interview")
             tab("Front camera")
+            tab("01:00")
             tab("Begin interview")
             capture("live-setup")
             press("Back to panel")
-            tab("Choose a panel")
+            tab("Speaking time")
             for (person in Panel.entries.drop(1)) {
                 slide(Panel.entries[person.ordinal - 1].title, person.title)
+                press(when(person){
+                    Panel.Recruiter->"Software engineering"
+                    Panel.Client->"Library booking"
+                    Panel.Judge->"Campus transport"
+                    Panel.Debater->"Digital privacy"
+                    else->"Study groups"
+                })
                 expectOpening(person)
             }
             slide("Debate rival", "Placement officer")
@@ -138,18 +180,20 @@ class NavGestureTest {
             slide("Standard", "Tough")
             tab("Defend a choice against an objection.")
             if (Gemma.ready(inst.targetContext)) {
+                expectOpening(Panel.Recruiter)
+                press("Set your own opening")
                 fill("What did you learn at your internship?")
                 tab("Clear question")
                 capture("custom")
                 press("Hackathon judge")
                 expectOpening(Panel.Judge)
-                tab("Optional opening question")
+                tab("Set your own opening")
                 assertNull(bounds(ui.rootInActiveWindow, "Clear question"))
                 press("Placement officer")
                 tab("What did you learn at your internship?")
                 press("Clear question")
                 expectOpening(Panel.Recruiter)
-                tab("Optional opening question")
+                tab("Ask your own question")
                 assertNull(bounds(ui.rootInActiveWindow, "Clear question"))
             }
             press("Close")
@@ -305,29 +349,47 @@ class NavGestureTest {
                 val rect = tab(it)
                 rect.centerX() to rect.centerY()
             }
-            fun next(node: AccessibilityNodeInfo?): Rect? {
-                if (node == null) return null
-                if (node.contentDescription?.toString() == "Next question") {
-                    return Rect().also { node.getBoundsInScreen(it) }
-                }
-                for (i in 0 until node.childCount) next(node.getChild(i))?.let { return it }
+            fun displayed(node: AccessibilityNodeInfo?, next: Rect): String? {
+                if (node == null || node.packageName != inst.targetContext.packageName) return null
+                val r = Rect().also { node.getBoundsInScreen(it) }
+                val text = node.text?.toString()
+                if (!text.isNullOrBlank() && text != preparingLabel && r.right <= next.left &&
+                    r.top <= next.centerY() && next.centerY() <= r.bottom) return text
+                for (i in 0 until node.childCount) displayed(node.getChild(i), next)?.let { return it }
                 return null
+            }
+            fun awaitPrompt(previous: String?): String {
+                val deadline = SystemClock.uptimeMillis() + 30000L
+                while (SystemClock.uptimeMillis() < deadline) {
+                    val root = ui.rootInActiveWindow
+                    val next = bounds(root, "Next question")
+                    val current = next?.let { displayed(root, it) }
+                    if (current != null && current != previous) {
+                        SystemClock.sleep(280)
+                        if (bounds(ui.rootInActiveWindow, current) != null) return current
+                    }
+                    SystemClock.sleep(100)
+                }
+                error("Practice did not display a new question")
             }
             tab("Start practice")
             SystemClock.sleep(500)
             press(tab("Viva"))
             val initial = centres("Viva")
             val button = tab("Start practice")
-            val prompts = org.json.JSONArray(inst.targetContext.assets.open("prompts.json").bufferedReader().use { it.readText() })
+            var last: String? = null
             for (mode in listOf("Viva", "Interview", "Pitch")) {
                 press(tab(mode))
-                val bank = (0 until prompts.length()).map { prompts.getJSONObject(it) }
-                    .filter { it.getString("topic") == mode }.map { it.getString("question") }
-                bank.forEachIndexed { index, q ->
-                    if (index > 0) press(requireNotNull(next(ui.rootInActiveWindow)))
-                    tab(q)
-                    assertEquals(q, initial, centres(mode))
-                    assertEquals(q, button, tab("Start practice"))
+                press(tab("Choose a topic"))
+                if(mode=="Viva")capture("subject")
+                press(tab(when(mode){"Viva"->"Database design";"Pitch"->"Campus transport";else->"Software engineering"}))
+                repeat(2) { index ->
+                    if (index > 0) press(tab("Next question"))
+                    val q = awaitPrompt(last)
+                    if(index==0)capture("subject-$mode")
+                    assertEquals(mode, initial, centres(mode))
+                    assertEquals(mode, button, tab("Start practice"))
+                    last = q
                 }
             }
             press(tab("Viva"))

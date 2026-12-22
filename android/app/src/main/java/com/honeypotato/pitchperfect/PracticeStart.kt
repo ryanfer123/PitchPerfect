@@ -1,6 +1,9 @@
 package com.honeypotato.pitchperfect
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
@@ -28,20 +31,59 @@ internal fun liveAccessMessage()=tr(
     }
 }
 
-@Composable internal fun PracticeStart(live:Boolean,loading:Boolean,select:(Boolean)->Unit,start:()->Unit){
+@Composable internal fun PracticeStart(live:Boolean,loading:Boolean,select:(Boolean)->Unit,questionReady:Boolean=true,start:()->Unit){
     BoxWithConstraints(Modifier.fillMaxWidth()){
         val available=maxWidth.value/LocalDensity.current.fontScale
         val label=uiLabel("Start practice")
         if(available<299 || appLanguage!="en"){
             Column(verticalArrangement=Arrangement.spacedBy(7.dp)){
                 PracticeModeSwitch(live,!loading,select)
-                MainButton(if(loading)sessionLabel("Getting ready") else label,!loading,if(live)"Camera" else "Mic",start)
+                MainButton(if(loading)sessionLabel("Getting ready") else label,!loading && questionReady,if(live)"Camera" else "Mic",start)
             }
         }else Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
             Box(Modifier.weight(1f)){PracticeModeSwitch(live,!loading,select)}
             Box(Modifier.width(112.dp).semantics(mergeDescendants=true){contentDescription=label}){
-                MainButton(if(loading)"…" else "Start",!loading,"Go",start)
+                MainButton(if(loading)"…" else "Start",!loading && questionReady,"Go",start)
             }
+        }
+    }
+}
+
+internal val chooseTopicLabel get()=tr("Choose a topic","विषय चुनें","विषय निवडा","தலைப்பைத் தேர்ந்தெடுக்கவும்")
+private val ownQuestionLabel get()=tr("Use your own question","अपना सवाल लिखें","स्वतःचा प्रश्न लिहा","உங்கள் கேள்வியை எழுதுங்கள்")
+
+@Composable internal fun EmptyPracticeTopic(mode:String,choose:()->Unit,manual:()->Unit){
+    val hint=when(mode){
+        "Interview"->tr("Which role are you applying for?","आप किस पद के लिए आवेदन कर रहे हैं?","कोणत्या पदासाठी अर्ज करत आहात?","எந்த வேலைக்கு விண்ணப்பிக்கிறீர்கள்?")
+        "Pitch"->tr("What idea are you pitching?","आपका आइडिया क्या है?","तुमची कल्पना काय आहे?","என்ன யோசனையை முன்வைக்கிறீர்கள்?")
+        else->tr("What are you studying?","आप क्या पढ़ रहे हैं?","तुम्ही काय शिकत आहात?","என்ன படிக்கிறீர்கள்?")
+    }
+    Column(Modifier.fillMaxWidth().heightIn(min=with(LocalDensity.current){112.sp.toDp()}),
+        verticalArrangement=Arrangement.Center){
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+            .clickable(role=Role.Button,onClick=choose).heightIn(min=56.dp),verticalAlignment=Alignment.CenterVertically){
+            Text(hint,Modifier.weight(1f).padding(end=8.dp),fontFamily=title,fontSize=23.sp,lineHeight=28.sp,letterSpacing=(-.6).sp)
+            Surface(color=gold,shape=RoundedCornerShape(24.dp)){
+                Glyph("Go",Modifier.size(46.dp).padding(11.dp),charcoal)
+            }
+        }
+        TextButton(onClick=manual,contentPadding=PaddingValues(horizontal=2.dp)){
+            Text(ownQuestionLabel,color=muted,fontSize=16.sp,fontFamily=title)
+        }
+    }
+}
+
+@Composable internal fun PracticeTopicSheet(mode:String,selected:String,close:()->Unit,manual:()->Unit,choose:(String)->Unit){
+    var invalid by remember(mode){mutableStateOf(false)}
+    Sheet(chooseTopicLabel,close,mode){
+        PanelSubject(roleFor(mode),selected){raw->
+            val cleaned=cleanPracticeSubject(raw)
+            if(cleaned.isBlank())invalid=true else choose(cleaned)
+        }
+        if(invalid)Text(tr("Include a word or number.","एक शब्द या अंक लिखें।","शब्द किंवा अंक लिहा.","ஒரு சொல் அல்லது எண்ணைச் சேர்க்கவும்."),
+            color=muted,fontSize=16.sp)
+        TextButton(onClick=manual,modifier=Modifier.fillMaxWidth().padding(top=8.dp)){
+            Text(ownQuestionLabel,fontFamily=title,fontSize=17.sp,color=ink)
         }
     }
 }

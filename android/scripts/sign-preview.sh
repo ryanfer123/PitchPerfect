@@ -5,7 +5,7 @@ sdk_tools="${1:?Android build-tools directory required}"
 out="${2:?output directory required}"
 mkdir -p "$out"
 unsigned="android/app/build/outputs/apk/preview/app-preview-unsigned.apk"
-name="pitchperfect-android-1.0.1-preview.apk"
+name="pitchperfect-android-1.1.0-preview.apk"
 test -f "$unsigned"
 
 work="$(mktemp -d)"
@@ -21,7 +21,7 @@ keytool -genkeypair -keystore "$work/preview.p12" -storetype PKCS12 \
 "$sdk_tools/apksigner" verify --verbose --print-certs "$work/$name"
 "$sdk_tools/zipalign" -c -P 16 4 "$work/$name"
 badging="$("$sdk_tools/aapt" dump badging "$work/$name")"
-grep -F "package: name='com.honeypotato.pitchperfect.preview' versionCode='23' versionName='1.0.1-preview'" <<<"$badging"
+grep -F "package: name='com.honeypotato.pitchperfect.preview110' versionCode='24' versionName='1.1.0-preview'" <<<"$badging"
 grep -F "sdkVersion:'26'" <<<"$badging"
 grep -E "^native-code: .*'arm64-v8a'.*'x86_64'" <<<"$badging"
 if grep -q '^application-debuggable' <<<"$badging"; then
@@ -33,4 +33,4 @@ if unzip -Z1 "$work/$name" | grep -Fx 'assets/client.json' >/dev/null; then
   exit 1
 fi
 cp "$work/$name" "$out/$name"
-(cd "$out" && sha256sum "$name" > "$name.sha256")
+(cd "$out" && shasum -a 256 "$name" > "$name.sha256")

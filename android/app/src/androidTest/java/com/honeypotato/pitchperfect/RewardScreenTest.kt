@@ -83,7 +83,7 @@ class RewardScreenTest {
                                             assertEquals(0,earned)
                                             earned=5
                                             stats=prior.copy(todayXp=20,totalXp=35,activities=setOf("pace","words"))
-                                        },"pace",{},{_,_,_->},feedback={task,easy->
+                                        },"pace",{},{_,_,_,_->},feedback={task,easy->
                                             memory=memory.rate("Viva",task,easy)
                                             assertEquals("pace",memory.choose(Focus.Auto,"Viva",emptySet()).drill)
                                         }){_,_->}

@@ -1,11 +1,11 @@
-name: Android preview 1.0.1
+name: Android preview 1.1.0
 on:
   push:
-    branches: [release/android-preview-1.0.1]
+    branches: [release/android-preview-1.1.0]
 permissions:
   contents: read
 concurrency:
-  group: pitchperfect-android-preview-1.0.1
+  group: pitchperfect-android-preview-1.1.0
   cancel-in-progress: false
 jobs:
   build:
@@ -64,8 +64,8 @@ jobs:
         shell: bash
         run: |
           cd dist
-          sha256sum -c pitchperfect-android-1.0.1-preview.apk.sha256
-          gh release create android-v1.0.1-preview pitchperfect-android-1.0.1-preview.apk pitchperfect-android-1.0.1-preview.apk.sha256 \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title 'PitchPerfect for Android 1.0.1 · Preview' \
-            --notes 'Guest-mode Android preview, separate from the web app and the private Android build. Android 8+, arm64-v8a or x86_64. Account sync is not configured. The optional Gemma model is not bundled. The preview has a separate package and a build-specific signature; future releases might require a fresh install.'
+          sha256sum -c pitchperfect-android-1.1.0-preview.apk.sha256
+          gh release create android-v1.1.0-preview pitchperfect-android-1.1.0-preview.apk pitchperfect-android-1.1.0-preview.apk.sha256 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title 'PitchPerfect for Android 1.1.0 · Preview' \
+            --notes 'Guest-mode Android preview, separate from the web app and the private Android build. Android 8+, arm64-v8a or x86_64. Account sync is not configured. The optional Gemma model is not bundled. This version installs alongside 1.0.1 and uses separate practice history.'

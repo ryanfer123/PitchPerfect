@@ -40,11 +40,7 @@ import kotlin.math.*
 
 private val dm=FontFamily(Font(R.font.dm))
 private val serif=FontFamily(Font(R.font.instrument))
-private val options=linkedMapOf(
-    "Viva" to "Explain your project. What did you find?",
-    "Interview" to "Tell me about a challenge you solved.",
-    "Pitch" to "Who needs your idea and why now?"
-)
+private val options=listOf("Viva","Interview","Pitch")
 
 class MainActivity:ComponentActivity(){
     private val history by lazy { History(this) }
@@ -64,6 +60,10 @@ class MainActivity:ComponentActivity(){
     private val prefs by lazy { getSharedPreferences("practice",MODE_PRIVATE) }
     private val account by lazy { Account(applicationContext) }
     private var question by mutableStateOf("")
+    private var suggested by mutableStateOf<PracticeQuestion?>(null)
+    private val subjects=PracticeSubjects()
+    private var choosingSubject by mutableStateOf(false)
+    private val currentSubject get()=subjects[pipStore.key(account.email),topic]
     private var seconds by mutableIntStateOf(90)
     private var pace by mutableIntStateOf(175)
     private var headphones by mutableStateOf(false)
@@ -80,6 +80,8 @@ class MainActivity:ComponentActivity(){
     private fun choose(mode:String,focus:Focus=focusChoice)=memory.choose(focus,mode,ignoredWords)
     private val plan get()=choose(topic)
     private fun clearLearning(){
+        subjects.clear()
+        suggested=null
         question=""
         updateMemory(PipMemory())
         DrillRotation(getSharedPreferences("training",0),pipStore.key(account.email)).clear()
@@ -115,7 +117,7 @@ class MainActivity:ComponentActivity(){
         }
     }
     private fun request(){
-        if(loading || session!=null) return
+        if(loading || session!=null || question.isBlank()) return
         error=""
         if(camera && !packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FRONT)){
             error=liveAccessMessage()
@@ -126,7 +128,7 @@ class MainActivity:ComponentActivity(){
     }
     private var sample by mutableStateOf(false)
     private fun begin(example:Boolean=false){
-        if(loading || session!=null) return
+        if(loading || session!=null || (!example && question.isBlank())) return
         error=""
         interrupted=false
         loading=true
@@ -138,7 +140,7 @@ class MainActivity:ComponentActivity(){
                 if(!active) return@launch
                 sample=example
                 val run=withContext(Dispatchers.IO){ if(example) Rehearsal(model,"Viva",limit=161)
-                    else Rehearsal(model,topic,question.ifBlank { options.getValue(topic) },seconds*10,pace,ignoredWords) }
+                    else Rehearsal(model,topic,question,seconds*10,pace,ignoredWords) }
                 if(!active) {run.close();return@launch}
                 session=run
                 page="live"
@@ -265,6 +267,9 @@ class MainActivity:ComponentActivity(){
                     showStreak=false
                     syncWarning=false
                     if(memoryOwner!=account.email){
+                        subjects.clear()
+                        choosingSubject=false
+                        suggested=null
                         if(session==null)question=""
                         memoryOwner=account.email
                         memory=pipStore.load(memoryOwner)
@@ -308,6 +313,8 @@ class MainActivity:ComponentActivity(){
                         trainer=coaching.copy(plan=choose(coaching.mode,value))
                     }, rotationKey=pipStore.key(account.email)){next->
                         topic=coaching.mode
+                        subjects.select(pipStore.key(account.email),topic,coaching.subject)
+                        suggested=null
                         question=next
                         review=null
                         sample=false
@@ -369,8 +376,9 @@ class MainActivity:ComponentActivity(){
                                     val view=review!!
                                     if(view.date>0 && coachingHistory.firstOrNull{it.topic==topic}?.date==view.date)PipFeedback()
                                     else if(view.pace!=null)PersonalChallenge(view,previous)
-                                },owner=pipStore.key(account.email),priorTakes=coachingHistory) { followUp ->
+                                },owner=pipStore.key(account.email),priorTakes=coachingHistory,subject=currentSubject) { followUp ->
                                     topic=review!!.topic
+                                    suggested=null
                                     question=followUp
                                     sample=false
                                     review=null
@@ -381,12 +389,14 @@ class MainActivity:ComponentActivity(){
                                     key(account.backupRevision){AccountHome(account,focusChoice,seconds,pace,{focusChoice=it},{setup=true},{authReturn="account";page="auth"})}
                                 }
                                 "training" -> Entrance(direction) {
-                                    Training(plan,{id -> rewards.finish(id)},openExercise,{openExercise=null},{panel,level,scenario->
-                                        trainer=TrainerContext(panel.topic,scenario,seconds,pace,panel=panel,pressure=level,plan=choose(panel.topic))
+                                    Training(plan,{id -> rewards.finish(id)},openExercise,{openExercise=null},{panel,level,scenario,subject->
+                                        trainer=TrainerContext(panel.topic,scenario,seconds,pace,panel=panel,pressure=level,plan=choose(panel.topic),subject=subject)
                                     },startReward=rewards::start,rotationKey=pipStore.key(account.email),learnAnswer={updateMemory(memory.learn(it))},feedback={id,easier->
                                         updateMemory(memory.rate(topic,id,easier))
                                     }) { mode,prompt ->
                                         topic=mode
+                                        subjects.select(pipStore.key(account.email),mode,"")
+                                        suggested=null
                                         question=prompt
                                         page="home"
                                     }
@@ -411,7 +421,9 @@ class MainActivity:ComponentActivity(){
                                 error=""
                                 prefs.edit().putBoolean("camera",selected).apply()
                             }
-                        },::request)
+                        },questionReady=question.isNotBlank() || currentSubject.isBlank()){
+                            if(question.isBlank())choosingSubject=true else request()
+                        }
                     }else if(page=="review"){
                         Spacer(Modifier.height(8.dp))
                         val replay=page=="review" && sample
@@ -459,10 +471,9 @@ class MainActivity:ComponentActivity(){
         if(loading || session!=null)return
         val selected=review?.takeIf{page=="review"}
         val mode=selected?.topic?:topic
-        val prompt=if(selected!=null)selected.question.ifBlank{options.getValue(mode)}
-            else question.ifBlank{options.getValue(mode)}
+        val prompt=selected?.question ?: question
         trainer=TrainerContext(mode,prompt,selected?.let{it.limit/10}?:seconds,selected?.target?:pace,
-            selected?:coachingHistory.firstOrNull{it.topic==mode},selected!=null,plan=choose(mode),initialDraft=draft)
+            selected?:coachingHistory.firstOrNull{it.topic==mode},selected!=null,plan=choose(mode),initialDraft=draft,subject=currentSubject)
     }
     @Composable private fun Home(){
         var picking by remember { mutableStateOf(false) }
@@ -473,14 +484,35 @@ class MainActivity:ComponentActivity(){
         val trail=remember(topic,owner){rotation.trail(roleFor(topic),"practice")}
         var refresh by remember(topic,owner){mutableIntStateOf(0)}
         val bank=remember(source,opening,trail,refresh){practiceDeck(topic,source,opening,trail)}
-        val prompt=question.ifBlank{bank.first()}
-        LaunchedEffect(topic,prompt,owner,opening){
-            if(memoryOwner!=account.email || memory.openings[topic]!=opening)return@LaunchedEffect
-            if(question.isBlank())question=prompt
-            if(prompt in bank)trail.note(prompt)
+        val subject=subjects[owner,topic]
+        val needsSubject=question.isBlank() && subject.isBlank()
+        val pending=question.isBlank() && !needsSubject
+        val model=if(needsSubject)null else rememberPracticeModel(owner)
+        val prompt=if(pending)preparingLabel else question
+        val automatic=suggested?.takeIf{it.text==question}
+        val guided=question.isNotBlank() && (automatic?.guided ?: (question in bank))
+        var recent by remember(topic,owner,subject){mutableStateOf(emptyList<String>())}
+        val goal=plan.focus
+        LaunchedEffect(topic,owner,subject,pending,picking,choosingSubject,opening,refresh,seconds,goal){
+            if(!pending || picking || choosingSubject || memoryOwner!=account.email)return@LaunchedEffect
+            val mode=topic
+            if(model!=null)delay(240) // Skip intermediate tabs during a drag.
+            val result=practiceQuestion(openingRequest(mode,opening,goal,recent,seconds,subject),trail,
+                {subjectOpening(mode,subject,trail)}){model?.interviewQuestion(it)}
+            if(question.isBlank() && topic==mode && memoryOwner==account.email && !picking &&
+                !choosingSubject && currentSubject==subject){
+                suggested=result
+                question=result.text
+            }
+        }
+        LaunchedEffect(topic,owner,question){
+            if(question.isNotBlank() && memoryOwner==account.email){
+                trail.note(question)
+                recent=(recent+question).takeLast(6)
+            }
         }
         var step by remember(topic,prompt){mutableIntStateOf(-1)}
-        Row(Modifier.fillMaxWidth().padding(top=2.dp,bottom=10.dp),verticalAlignment=Alignment.CenterVertically){
+        Row(Modifier.fillMaxWidth().padding(top=2.dp,bottom=4.dp),verticalAlignment=Alignment.CenterVertically){
             Column(Modifier.weight(1.32f)){
                 if(appLanguage!="en"){
                     Text(tr("Let’s practise","चलिए अभ्यास करें","चला सराव करूया","பயிற்சி செய்வோம்"),fontFamily=dm,
@@ -500,20 +532,24 @@ class MainActivity:ComponentActivity(){
                         Text(tr("Ask Pip","Pip से पूछें","Pip ला विचारा","Pip இடம் கேள்"),fontFamily=dm,fontSize=17.sp)
                     }
                     Spacer(Modifier.width(1.dp).height(22.dp).background(muted.copy(alpha=.35f)))
-                    VoiceCoachEntry(topic,prompt,compact=true,enabled=!loading,rotation=rotation){
-                        if(prompt in bank && question==prompt){refresh++;question=""}
+                    VoiceCoachEntry(topic,question,compact=true,enabled=!loading && question.isNotBlank(),
+                        rotation=rotation,sharedModel=model,initialGuided=guided,subject=subject){followUp->
+                        // Only advance automatically generated prompts. A chosen question stays pinned.
+                        if(automatic!=null && question==automatic.text){
+                            suggested=followUp
+                            question=followUp.text
+                        }
                     }
                 }
             }
-            PipStage(options.keys.indexOf(topic),Modifier.weight(1.12f).height(142.dp),ask={openTrainer()})
+            PipStage(options.indexOf(topic),Modifier.weight(1.12f).height(142.dp),ask={openTrainer()})
         }
         ModePicker(topic,!loading){
             if(topic!=it){topic=it; question="";prefs.edit().putString("goal",it).apply()}
         }
         val custom=remember(owner){mutableStateMapOf<String,String>()}
-        val extra=if(prompt in bank)custom[topic] else prompt
+        val extra=if(question.isBlank() || prompt in bank || automatic!=null)custom[topic] else prompt
         val deck=remember(bank,extra){(bank+listOfNotNull(extra)).distinct()}
-        val position=deck.indexOf(prompt)
         var direction by remember{mutableIntStateOf(1)}
         val host=androidx.compose.ui.platform.LocalView.current
         var pull by remember(topic,prompt,loading){mutableFloatStateOf(0f)}
@@ -522,11 +558,13 @@ class MainActivity:ComponentActivity(){
         val armed=abs(pull)>=1f
         val actionTint by animateColorAsState(if(armed)gold else ink.copy(alpha=.075f),tween(105),label="Next question")
         fun advance(delta:Int){
-            if(loading || deck.size<2)return
-            if(prompt !in bank)custom[topic]=prompt
+            if(loading || pending)return
+            if(subject.isBlank()){choosingSubject=true;return}
+            if(automatic==null && prompt !in bank)custom[topic]=prompt
             host.navHaptic(true)
             direction=delta
-            question=deck[(position+delta+deck.size)%deck.size]
+            refresh++
+            question=""
         }
         val questionPaper=if(night)Color(0xff21222b) else Color(0xfff5f2ea)
         Column(Modifier.fillMaxWidth().padding(top=12.dp)
@@ -534,10 +572,13 @@ class MainActivity:ComponentActivity(){
             .padding(horizontal=14.dp,vertical=7.dp)){
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
                 Row(Modifier.weight(1f).heightIn(min=48.dp).clip(RoundedCornerShape(12.dp))
-                    .clickable(enabled=!loading,role=Role.Button,onClickLabel="Choose question"){picking=true},
+                    .clickable(enabled=!loading,role=Role.Button,onClickLabel=chooseTopicLabel){choosingSubject=true},
                     verticalAlignment=Alignment.CenterVertically){
-                    Text(if(appLanguage=="en")"Question ${position+1} of ${deck.size}" else tr("Question","सवाल","प्रश्न","கேள்வி")+" ${position+1}/${deck.size}",Modifier.weight(1f,fill=false),fontSize=17.sp,
-                        fontFamily=dm,color=if(night)gold else ink)
+                    Column(Modifier.weight(1f,fill=false)){
+                        Text(subject.ifBlank{chooseTopicLabel},fontSize=17.sp,lineHeight=21.sp,maxLines=1,
+                            overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,fontFamily=dm,color=if(night)gold else ink)
+                        if(guided)Text(guidedLabel,fontSize=15.sp,lineHeight=18.sp,color=muted)
+                    }
                     Glyph("Down",Modifier.padding(start=5.dp).size(18.dp),if(night)gold else ink)
                 }
                 Row(Modifier.heightIn(min=48.dp).clip(RoundedCornerShape(12.dp)).clickable(enabled=!loading,
@@ -546,8 +587,11 @@ class MainActivity:ComponentActivity(){
                     Glyph("Tune",Modifier.padding(start=5.dp).size(19.dp),muted)
                 }
             }
-            Row(Modifier.fillMaxWidth().pointerInput(deck,prompt,loading){
-                if(loading || deck.size<2)return@pointerInput
+            if(needsSubject) Box(Modifier.fillMaxWidth().heightIn(min=practiceHeight())){
+                EmptyPracticeTopic(topic,{choosingSubject=true},{picking=true})
+            }
+            else Row(Modifier.fillMaxWidth().pointerInput(deck,prompt,loading){
+                if(loading || pending)return@pointerInput
                 val threshold=44.dp.toPx()
                 detectHorizontalDragGestures(onDragStart={pull=0f},onDragCancel={pull=0f},onDragEnd={
                     val delta=pull
@@ -568,7 +612,7 @@ class MainActivity:ComponentActivity(){
                     },label="practice prompt"){ (_, q) ->
                     PracticePrompt(q)
                 }
-                if(deck.size>1)IconButton(onClick={advance(1)},enabled=!loading,
+                IconButton(onClick={advance(1)},enabled=!loading && !pending,
                     modifier=Modifier.size(48.dp).background(actionTint,CircleShape)
                         .semantics{contentDescription=tr("Next question","अगला सवाल","पुढचा प्रश्न","அடுத்த கேள்வி")}){
                     Glyph("Go",Modifier.size(24.dp).graphicsLayer{
@@ -580,9 +624,22 @@ class MainActivity:ComponentActivity(){
             Spacer(Modifier.height(1.dp))
             PathSteps(topic){step=it}
         }
-        if(picking) Questions(topic,prompt,deck,{picking=false}){
-            if(prompt !in bank)custom[topic]=prompt
+        if(choosingSubject)PracticeTopicSheet(topic,subject,{choosingSubject=false},{
+            choosingSubject=false
+            picking=true
+        }){selection->
+            subjects.select(owner,topic,selection)
+            if(selection!=subject){
+                suggested=null
+                question=""
+            }
+            choosingSubject=false
+        }
+        if(picking) Questions(topic,question,deck,{picking=false}){
+            if(question.isNotBlank() && automatic==null && prompt !in bank)custom[topic]=prompt
+            subjects.select(owner,topic,"")
             direction=1
+            suggested=null
             question=it
             picking=false
         }
@@ -603,6 +660,8 @@ class MainActivity:ComponentActivity(){
         if(!hasNotes)PipFeedback()
         RecentReviews(records,reviewFilter,{reviewFilter=it},practice={page="home"},clear={confirm=true},comparable=comparisons.keys){r->
             review=r; sample=false;topic=r.topic;question=r.question;seconds=r.limit/10
+            subjects.select(pipStore.key(account.email),topic,"")
+            suggested=null
             pace=r.target;returnPage="history";page="review"
         }
         if(confirm)PitchDialog("Clear all reviews?",{confirm=false}){
@@ -622,7 +681,12 @@ class MainActivity:ComponentActivity(){
 }
 
 @Composable private fun Heading(first:String,second:String){
-    Text(first,fontFamily=dm,fontSize=if(first.length>7)33.sp else 40.sp,lineHeight=41.sp,letterSpacing=(-1.8).sp)
+    val measure=rememberTextMeasurer()
+    val style=LocalTextStyle.current.copy(fontFamily=dm,fontSize=40.sp,lineHeight=41.sp,letterSpacing=(-1.8).sp)
+    val titleHeight=remember(style,measure){measure.measure("Ag",style).size.height}
+    Box(Modifier.heightIn(min=with(LocalDensity.current){titleHeight.toDp()}),contentAlignment=Alignment.CenterStart){
+        Text(first,style=style,fontSize=if(first.length>7)33.sp else 40.sp)
+    }
     Text(second,Modifier.offset(y=(-7).dp),fontFamily=serif,fontSize=51.sp,lineHeight=51.sp,letterSpacing=(-1).sp)
 }
 
@@ -635,14 +699,15 @@ class MainActivity:ComponentActivity(){
         .background(if(enabled)Color(0xffdfa408) else wash,shape).padding(bottom=depth)){
     Button(action,Modifier.fillMaxWidth().heightIn(min=55.dp),enabled=enabled,shape=shape,
         interactionSource=interaction,contentPadding=if(icon=="Go" || icon=="Stop")PaddingValues(horizontal=13.dp,vertical=8.dp) else ButtonDefaults.ContentPadding,colors=ButtonDefaults.buttonColors(containerColor=gold,contentColor=charcoal)){
-        if(enabled) Glyph(icon,Modifier.size(22.dp),charcoal)
-        else CircularProgressIndicator(Modifier.size(19.dp),strokeWidth=2.dp)
+        if(!enabled && (label=="…" || label==sessionLabel("Getting ready")))
+            CircularProgressIndicator(Modifier.size(19.dp),strokeWidth=2.dp)
+        else Glyph(icon,Modifier.size(22.dp),if(enabled)charcoal else muted)
         Text(label,Modifier.padding(start=8.dp),fontFamily=dm,fontSize=18.sp)
     }
     }
 }
 @Composable private fun ModePicker(topic:String,enabled:Boolean,select:(String)->Unit){
-    val names = options.keys.toList()
+    val names = options
     SlidingChoices(names.size, names.indexOf(topic), { select(names[it]) }, enabled) { index, selected, color ->
         Column(Modifier.heightIn(min = 71.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center) {
@@ -657,26 +722,33 @@ internal fun stages(topic:String)=when(topic){
     "Interview" -> listOf("Challenge","Action","Impact")
     else -> listOf("Need","Solution","Next step")
 }
+@Composable private fun practiceHeight(): androidx.compose.ui.unit.Dp {
+    val measurer = rememberTextMeasurer()
+    val style = LocalTextStyle.current.copy(fontFamily = dm, lineHeight = 28.sp, letterSpacing = (-.65).sp)
+    val reservedPx = remember(style, measurer) {
+        // Include the font's actual ascent and descent at the largest prompt size.
+        measurer.measure("Ag\nAg\nAg\nAg", style.copy(fontSize = 23.sp)).size.height
+    }
+    return with(LocalDensity.current) { reservedPx.toDp() }
+}
+
 @Composable private fun PracticePrompt(question: String) {
     val measurer = rememberTextMeasurer()
     val style = LocalTextStyle.current.copy(fontFamily = dm, lineHeight = 28.sp, letterSpacing = (-.65).sp)
-    val threeLinesPx = remember(style, measurer) {
-        // Include the font's actual ascent and descent at the largest prompt size.
-        measurer.measure("Ag\nAg\nAg", style.copy(fontSize = 23.sp)).size.height
-    }
-    val threeLines = with(LocalDensity.current) { threeLinesPx.toDp() }
+    val reserved=practiceHeight()
+    val reservedPx=with(LocalDensity.current){reserved.roundToPx()}
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val width = constraints.maxWidth
         val size = remember(question, width, style, measurer) {
             // Keep short prompts at display size. Let very long or enlarged text grow
             // beyond the reserved space rather than truncating a student's question.
-            (23 downTo 20).firstOrNull { sp ->
-                measurer.measure(question, style.copy(fontSize = sp.sp),
-                    constraints = Constraints(maxWidth = width)).lineCount <= 3
-            } ?: 19
+            (23 downTo 18).firstOrNull { sp ->
+                measurer.measure(question, style.copy(fontSize = sp.sp, lineHeight = (sp+5).sp),
+                    constraints = Constraints(maxWidth = width)).size.height <= reservedPx
+            } ?: 18
         }
-        Text(question, Modifier.fillMaxWidth().heightIn(min = threeLines),
-            style = style, fontSize = size.sp, color = ink)
+        Text(question, Modifier.fillMaxWidth().heightIn(min = reserved),
+            style = style, fontSize = size.sp, lineHeight = (size+5).sp, color = ink)
     }
 }
 
@@ -746,7 +818,7 @@ internal fun stages(topic:String)=when(topic){
 }
 
 @Composable internal fun Review(r:Report,previous:Report?,sample:Boolean,feedback:@Composable (Report?)->Unit,
-    owner:String?=null,priorTakes:List<Report> = emptyList(),onFollowUp:(String)->Unit){
+    owner:String?=null,priorTakes:List<Report> = emptyList(),subject:String="",onFollowUp:(String)->Unit){
     val last=if(sample)null else previous
     val title=if(sample)"Example" else r.topic
     val context=androidx.compose.ui.platform.LocalContext.current
@@ -782,17 +854,30 @@ internal fun stages(topic:String)=when(topic){
     val tone=remember(r,owner){
         questionTone(r.transcript,Delivery.from(r),priorTakes.filter{it.topic==r.topic && it.date!=r.date}.mapNotNull(Delivery::from))
     }
+    val reviewModel=if(r.transcript.isNotBlank())rememberPracticeModel(owner.orEmpty(),enableAudio=false) else null
     if(!sample && r.voice && r.transcript.isNotBlank()){
-        val next=remember(trail){frameQuestion(role,"en",r.transcript,r.question,trail,tone).fallback}
-        LaunchedEffect(trail){trail.note(r.question);trail.note(next)}
-        FollowUpRow(role,next){onFollowUp(next)}
+        var next by remember(trail,tone){mutableStateOf<PracticeQuestion?>(null)}
+        LaunchedEffect(trail,tone,reviewModel){
+            trail.note(r.question)
+            val request=InterviewRequest(person=role,current=r.question,answer=r.transcript,tone=tone,index=2,subject=subject)
+            val result=practiceQuestion(request,trail,
+                {guidedForSubject(subject,frameQuestion(role,"en",r.transcript,r.question,trail,tone).fallback)}){reviewModel?.interviewQuestion(it)}
+            trail.note(result.text)
+            next=result
+        }
+        val result=next
+        if(result==null)Text(preparingLabel,color=muted,fontSize=17.sp,modifier=Modifier.padding(vertical=15.dp))
+        else {
+            if(result.guided)Text(guidedLabel,color=muted,fontSize=16.sp)
+            FollowUpRow(role,result.text){onFollowUp(result.text)}
+        }
     }
     CameraReview(r)
     val lines=remember(r){r.practiceLines()}
     lines.values.firstOrNull()?.let { LinePracticeButton(it,sample) }
     if(!sample)feedback(last)
     stories.firstOrNull{it.prompt==r.question}?.let{KeywordTracker(it,r.transcript,true)}
-    if(r.transcript.isNotBlank()) AnswerCoach(r,onFollowUp,trail,tone)
+    if(r.transcript.isNotBlank()) AnswerCoach(r,onFollowUp,trail,tone,reviewModel,subject)
     Rhythm(r)
     if(!sample) TextButton(onClick={
         val summary=buildString {

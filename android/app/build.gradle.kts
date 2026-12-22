@@ -16,17 +16,17 @@ android {
         buildConfigField("String", "SUPABASE_URL", "\""+client["url"]+"\"")
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\""+client["publishable"]+"\"")
         targetSdk = 36
-        versionCode = 23
+        versionCode = 24
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionName = "1.0.1"
+        versionName = "1.1.0"
         ndk { abiFilters += listOf("arm64-v8a","x86_64") }
     }
     buildTypes {
         create("preview") {
             initWith(getByName("release"))
-            applicationIdSuffix = ".preview"
+            applicationIdSuffix = ".preview110"
             versionNameSuffix = "-preview"
-            manifestPlaceholders["appLabel"] = "PitchPerfect Preview"
+            manifestPlaceholders["appLabel"] = "PitchPerfect 1.1 Preview"
         }
     }
     defaultConfig.manifestPlaceholders["appLabel"] = "PitchPerfect"

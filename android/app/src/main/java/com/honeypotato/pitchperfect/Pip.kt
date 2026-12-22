@@ -29,7 +29,7 @@ internal data class TrainerContext(
     val report:Report?=null,val reviewing:Boolean=false,
     val panel:Panel?=null,val pressure:Pressure=Pressure.Real,
     val plan:Suggestion=Suggestion(Focus.Auto,"",mode),
-    val initialDraft:String=""
+    val initialDraft:String="", val subject:String=""
 ){
     val focus get()=when{
         panel!=null -> panel.title+" · "+pressure.title
@@ -138,9 +138,16 @@ private val pipFont=FontFamily(Font(R.font.dm))
         host.navHaptic(false)
         request = scope.launch {
             try{
-                val result=withTimeout(90000){gemma.answer(prompt,42+chat.size){writing=true}}
+                val response=if(c.panel!=null){
+                    writing=true
+                    gemma.interviewQuestion(InterviewRequest(role,c.pressure,asked,clean,
+                        chat.lastOrNull()?.message.orEmpty(),chat.map{it.reply},tone=style,index=chat.size+2,subject=c.subject))
+                        ?:error("No fresh question")
+                }else{
+                    val result=withTimeout(90000){gemma.answer(prompt,42+chat.size){writing=true}}
+                    frame.finish(trainerReply(clean,result.text),asked,trail)
+                }
                 ensureActive()
-                val response=frame.finish(trainerReply(clean,result.text),asked,trail)
                 trail.note(response)
                 tone=style
                 if(chat.size>=6)chat.removeAt(0)
@@ -212,7 +219,7 @@ private val pipFont=FontFamily(Font(R.font.dm))
                 fontSize=if(starting && !compact)22.sp else 18.sp,
                 lineHeight=if(starting && !compact)29.sp else 24.sp)
             if(starting){
-                if(!compact)VoiceCoachEntry(c.mode,c.topic)
+                if(!compact)VoiceCoachEntry(c.mode,c.topic,subject=c.subject)
                 if(installed && c.panel!=null){
                     if(!keyboardOpen) PanelHint(c.pressure)
                 }else if(installed){

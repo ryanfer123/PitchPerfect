@@ -4,6 +4,14 @@ import org.junit.Test
 import org.junit.Assert.*
 
 class LivePanelTest {
+    @Test fun genericModelOutputYieldsToAnAnswerSpecificProbe(){
+        val backup="How would you check who read the WhatsApp update?"
+        val reply="I would send a WhatsApp message"
+        assertEquals(backup,groundedProbe("What guided that decision?",backup,reply,""))
+        val good="What if nobody saw your message?"
+        assertEquals(good,groundedProbe(good,backup,reply,""))
+        assertEquals(backup,groundedProbe("Who saw the message? Why?",backup,reply,""))
+    }
     @Test fun waitForAnAnswerAndARealPause(){
         val m=Meter(91,0f,"",18,trace=List(35){0f})
         assertTrue(endOfResponse(m))

@@ -3,7 +3,7 @@
  *   npm install --no-save --package-lock=false playwright
  *   node scripts/check-browser.mjs http://127.0.0.1:3000
  * Uses a fresh browser profile, a simulated microphone and the bundled viva.
- * One coaching request sends the fixture transcript to the configured server.
+ * Generates a Viva opening on Study groups, then submits the fixture transcript.
  * Set REQUIRE_GATEWAY=1 to fail if a local OpenUI drill was returned.
  */
 import assert from "node:assert/strict";
@@ -73,6 +73,15 @@ try {
   await page.evaluate(() => document.fonts.ready);
   await click("Viva");
   await page.getByText("Viva examiner", { exact: true }).waitFor();
+  await click("Study groups");
+  const [opening] = await Promise.all([
+    page.waitForResponse((r) => new URL(r.url()).pathname === "/api/question"),
+    click("Generate question"),
+  ]);
+  assert.equal(opening.request().postDataJSON().topic, "Study groups");
+  assert.equal((await opening.json()).source, "gateway");
+  await page.locator(".question h1").filter({ hasText: /\?$/ }).waitFor();
+  await page.locator("button:has-text('Record answer'):enabled").waitFor();
   await checkLayout("Desktop practice");
   const initial = await page.locator("h1").innerText();
   await click("Record answer");

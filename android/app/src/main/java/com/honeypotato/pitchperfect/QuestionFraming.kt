@@ -127,25 +127,25 @@ private data class Angles(val guide:List<String>,val explore:List<String>,val st
 }
 private val angles=mapOf(
     Panel.Examiner to Angles(
-        listOf("What did you set out to check?","What was the first step?","Which observation stands out?","What could you measure directly?"),
+        listOf("What did you set out to check?","What was the first step?","Which observation stands out?","What could you measure directly?","What did you write down?","Which tool did you use?"),
         listOf("Why choose that method?","Which factor would you keep constant?","How would a classmate reproduce that?","Which result would change your conclusion?","Where might a measurement error creep in?"),
-        listOf("What other explanation fits the same evidence?","Where does that assumption stop holding?","How would you rule out coincidence?","Which limitation most affects your conclusion?")),
+        listOf("What other explanation fits the same evidence?","Where does that assumption stop holding?","How would you rule out coincidence?","Which limitation most affects your conclusion?","What would break if the sample changed?","How would you detect a biased reading?")),
     Panel.Recruiter to Angles(
-        listOf("What was your first move?","Who did you speak to?","Which part was up to you?","What happened next?"),
+        listOf("What was your first move?","Who did you speak to?","Which part was up to you?","What happened next?","Who needed your help?","Which task took longest?"),
         listOf("What guided that decision?","How did you check whether it worked?","What did you learn from the experience?","Who saw the situation differently?","How would you use that experience in this role?"),
-        listOf("What did you give up by choosing that approach?","How would you defend that choice to a sceptical manager?","What would you do with half the time?","What would a teammate say you could improve?")),
+        listOf("What did you give up by choosing that approach?","How would you defend that choice to a sceptical manager?","What would you do with half the time?","What would a teammate say you could improve?","How would you proceed without a manager available?","When would you reverse that decision?")),
     Panel.Judge to Angles(
-        listOf("Who has this problem most often?","What would someone try first?","What is the smallest useful version?","What does a user do today?"),
+        listOf("Who has this problem most often?","What would someone try first?","What is the smallest useful version?","What does a user do today?","Where could someone try it?","Which task does it simplify?"),
         listOf("How would you reach your first users?","What would make someone switch?","Who would pay to keep this running?","How would you check whether people come back?","Which part would you pilot first?"),
-        listOf("What would make you abandon this idea?","What stops a larger competitor copying this?","Which cost grows fastest as usage doubles?","Why would a college renew after a free trial?")),
+        listOf("What would make you abandon this idea?","What stops a larger competitor copying this?","Which cost grows fastest as usage doubles?","Why would a college renew after a free trial?","Which assumption would you test before taking payments?","If support costs doubled, what would you simplify?")),
     Panel.Client to Angles(
-        listOf("What would my staff do first?","Who would help us get started?","Which task becomes easier?"),
+        listOf("What would my staff do first?","Who would help us get started?","Which task becomes easier?","Who would train us?","Which records do we need?","What could we test today?"),
         listOf("Who handles support after launch?","How would you train a new employee?","What would we need to change?","How would we check progress?","What does the first week look like?"),
-        listOf("What happens if we stop using it?","Which costs could surprise us later?","How would you handle a failure on our busiest day?")),
+        listOf("What happens if we stop using it?","Which costs could surprise us later?","How would you handle a failure on our busiest day?","What if our staff prefer the old process?","Which part could we trial without a contract?","How would you handle conflicting requests from two departments?")),
     Panel.Debater to Angles(
-        listOf("Which point matters most?","Who might disagree?","What is one example?"),
+        listOf("Which point matters most?","Who might disagree?","What is one example?","Who makes that decision?","What should change first?","Who could benefit most?"),
         listOf("Which group would lose out?","What evidence supports your view?","What would be a fair compromise?","How would you define that in practice?","What is the strongest opposing argument?"),
-        listOf("Which exception undermines your argument?","What would change your mind?","Where would your position create a new problem?"))
+        listOf("Which exception undermines your argument?","What would change your mind?","Where would your position create a new problem?","Which assumption would an opponent reject?","What if a majority voted against this?","How could you protect a minority view?"))
 )
 
 private fun detailQuestions(role:Panel,answer:String,tone:QuestionTone):List<String> = buildList {
@@ -220,11 +220,16 @@ private fun detailQuestions(role:Panel,answer:String,tone:QuestionTone):List<Str
 
 internal fun frameQuestion(role:Panel,code:String,answer:String,asked:String,trail:QuestionTrail,
     tone:QuestionTone=questionTone(answer),previous:String=""):QuestionFrame {
-    val pool=if(code=="en"){
-        val focus=detailQuestions(role,answer,tone)
-        val carry=if(focus.isEmpty() && answer.trim().split(' ').size<=6)
-            detailQuestions(role,previous,tone) else emptyList()
-        focus+carry+angles.getValue(role).ordered(tone)
-    }else regionalQuestions(code,role.topic,tone,answer)
-    return QuestionFrame(role,tone,trail.choose(pool,asked),"$previous $answer")
+    if(code!="en")return QuestionFrame(role,tone,
+        trail.choose(regionalQuestions(code,role.topic,tone,answer),asked),"$previous $answer")
+
+    // Prefer a real detail even when its question shares a lead with the last
+    // one. Only borrow context for short replies without a new detail.
+    val actions=panelDetails(role,asked,answer,previous,tone)
+    val focus=detailQuestions(role,answer,tone)
+    val carry=if(actions.isEmpty() && focus.isEmpty() && answer.trim().split(' ').size<=6)
+        panelDetails(role,asked,previous,"",tone)+detailQuestions(role,previous,tone) else emptyList()
+    val choices=listOf(actions,focus,carry,scenarioProbes(role,asked,tone),angles.getValue(role).ordered(tone))
+    val selected=choices.firstOrNull{group->group.any{!trail.repeated(it,asked)}} ?: choices.flatten()
+    return QuestionFrame(role,tone,trail.choose(selected,asked),"$previous $answer")
 }

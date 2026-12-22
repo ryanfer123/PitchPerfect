@@ -1,7 +1,11 @@
 "use client";
 import Link from "next/link";
-import { useState, useRef, useEffect } from "react";
-import { Renderer } from "@openuidev/react-lang";
+import { useState, useRef, useEffect, useCallback } from "react";
+import {
+  Renderer,
+  createLibrary,
+  defineComponent,
+} from "@openuidev/react-lang";
 import {
   Mic,
   GraduationCap,
@@ -38,41 +42,66 @@ import {
   pace,
   cues,
   behaviour,
-  nextOpening,
 } from "@/lib/coach";
-import prompts from "@/lib/prompts.json";
+import { TopicSetup } from "./topic";
+import styles from "./topic.module.css";
+import {
+  panel,
+  panelProgram,
+  practiceContext,
+  UnusedOpenings,
+  type QuestionRequest,
+  type Summary as Saved,
+} from "./panel";
+
+function Heading({ text }: { text: string }) {
+  return (
+    <h1 aria-live="polite" className={text.length > 95 ? "long" : ""}>
+      {text}
+    </h1>
+  );
+}
+
+function TimeOptions({
+  limit,
+  choose,
+}: {
+  limit: QuestionRequest["seconds"];
+  choose: (value: QuestionRequest["seconds"]) => void;
+}) {
+  return ([30, 60, 90, 120] as const).map((t) => (
+    <button key={t} className="row" onClick={() => choose(t)}>
+      {t} seconds {limit === t && <Check />}
+    </button>
+  ));
+}
+
+const questionLibrary = createLibrary({
+  root: panel.name,
+  components: [
+    defineComponent({
+      ...panel,
+      component: ({ props }) => <Heading text={props.text} />,
+    }),
+  ],
+});
 
 const modes = ["Interview", "Viva", "Pitch"] as const;
 type Mode = (typeof modes)[number];
 type Phase =
-  "ready" | "typing" | "permission" | "recording" | "thinking" | "review";
-type Saved = {
-  mode: Mode;
-  question: string;
-  date: number;
-  count: number;
-  speed: number;
-  fillers: number;
-};
+  | "ready"
+  | "typing"
+  | "permission"
+  | "recording"
+  | "thinking"
+  | "review";
+type Origin = "gateway" | "local" | "custom" | "follow";
 const people = ["Placement interviewer", "Viva examiner", "Pitch judge"];
 const icons = [BriefcaseBusiness, GraduationCap, Lightbulb];
-const openers = [
-  "Tell me about a time you solved a difficult problem.",
-  "What did you discover while working on your project?",
-  "Who needs your idea, and why now?",
-];
-function bank(m: Mode) {
-  return [
-    openers[modes.indexOf(m)],
-    ...prompts
-      .filter((p) => p.topic === m)
-      .slice(1)
-      .map((p) => p.question),
-  ];
-}
 const clock = (n: number) =>
   Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0");
 const storage = "pitchperfect.takes.1";
+const openingStorage = "pitchperfect.openings.1";
 function read<T>(key: string, base: T): T {
   try {
     return JSON.parse(localStorage.getItem(key) ?? "null") ?? base;
@@ -111,13 +140,17 @@ function Wave({ levels }: { levels: number[] }) {
   );
 }
 export default function Studio() {
+  const [topics, setTopics] = useState<Partial<Record<Mode, string>>>({});
+  const [choosing, setChoosing] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [offlineBusy, setOfflineBusy] = useState(false);
   const [mode, setMode] = useState<Mode>("Interview"),
-    [question, setQuestion] = useState(openers[0]);
+    [question, setQuestion] = useState(""),
+    [origin, setOrigin] = useState<Origin>("custom");
   const [phase, setPhase] = useState<Phase>("ready"),
     [modal, setModal] = useState(""),
     [custom, setCustom] = useState("");
-  const [limit, setLimit] = useState(60),
+  const [limit, setLimit] = useState<QuestionRequest["seconds"]>(60),
     [answer, setAnswer] = useState(""),
     [seconds, setSeconds] = useState(0);
   const [pauses, setPauses] = useState(0),
@@ -154,19 +187,79 @@ export default function Studio() {
     previous.length >= 3
       ? Math.min(600, previous[Math.floor(previous.length / 2)])
       : 0;
+  const seen = useRef<Partial<Record<Mode, string[]>>>({});
+  const openings = useRef(new UnusedOpenings());
+  const pendingQuestion = useRef<AbortController | null>(null);
+  const loadQuestion = useCallback(
+    async (
+      m: Mode,
+      log: Saved[],
+      duration: QuestionRequest["seconds"],
+      topic: string,
+      fresh = false,
+    ) => {
+      pendingQuestion.current?.abort();
+      setChoosing(false);
+      setFailed(false);
+      const past = seen.current[m] ?? [];
+      const recent = log.filter((h) => h.mode === m);
+      const context = practiceContext(
+        m,
+        duration,
+        behaviour(recent),
+        past,
+        log,
+        topic,
+      );
+      let text = openings.current.lookup(context, fresh);
+      if (!text) {
+        const controller = new AbortController();
+        pendingQuestion.current = controller;
+        setQuestion("");
+        try {
+          const response = await fetch("/api/question", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(context),
+            signal: AbortSignal.any([
+              controller.signal,
+              AbortSignal.timeout(12500),
+            ]),
+          });
+          if (response.ok) {
+            const data = await response.json();
+            if (controller.signal.aborted) return;
+            text = openings.current.accept(context, data);
+          }
+        } catch {
+          // Keep the selected panel usable if the connection drops.
+        }
+        if (controller.signal.aborted) return;
+      }
+      if (!text) {
+        setFailed(true);
+        setChoosing(true);
+        return;
+      }
+      setOrigin("gateway");
+      seen.current[m] = [text, ...past.filter((q) => q !== text)].slice(0, 8);
+      setQuestion(text);
+    },
+    [],
+  );
   useEffect(() => {
     const id = requestAnimationFrame(() => {
-      setHistory(read(storage, []));
+      const log = read<Saved[]>(storage, []);
+      setHistory(log);
       const saved = read<Mode>("pp.mode", "Interview");
-      if (modes.includes(saved)) {
-        setMode(saved);
-        setQuestion(bank(saved)[read("pp.q." + saved, 0)] ?? bank(saved)[0]);
-      }
+      const initial = modes.includes(saved) ? saved : "Interview";
+      setMode(initial);
     });
     return () => {
       cancelAnimationFrame(id);
       capture.current?.cancel();
       pending.current?.abort();
+      pendingQuestion.current?.abort();
       window.speechSynthesis?.cancel();
     };
   }, []);
@@ -233,36 +326,62 @@ export default function Studio() {
     setScript("");
     setLevels([]);
   }
-  function select(m: Mode, q: string, follow = false) {
+  function select(m: Mode, q: string, kind: Origin = "custom") {
+    pendingQuestion.current?.abort();
     reset();
     window.scrollTo(0, 0);
     setMode(m);
+    setChoosing(false);
+    setFailed(false);
     setQuestion(q);
-    setPrior(follow ? [...prior, question].slice(-6) : []);
+    setOrigin(kind);
+    setPrior(kind === "follow" ? [...prior, question].slice(-6) : []);
     save("pp.mode", m);
-    const i = bank(m).indexOf(q);
-    if (i >= 0) save("pp.q." + m, i);
     setModal("");
   }
-  const seen = useRef<Partial<Record<Mode, string[]>>>({});
-  function changeQuestion() {
-    const all = bank(mode);
-    const past = [
-      question,
-      ...(seen.current[mode] ?? []).filter((q) => q !== question),
-    ]
-      .filter((q) => all.includes(q))
-      .slice(0, all.length - 1);
-    seen.current[mode] = past;
-    select(
-      mode,
-      nextOpening(
-        all,
-        history.filter((t) => t.mode === mode),
-        past,
-        answer,
-      ),
+  function chooseTopic(m: Mode) {
+    pendingQuestion.current?.abort();
+    reset();
+    setMode(m);
+    setChoosing(true);
+    setFailed(false);
+    setQuestion("");
+    setPrior([]);
+    save("pp.mode", m);
+  }
+  function generateTopic(topic: string) {
+    if (topics[mode] !== topic) seen.current[mode] = [];
+    setTopics((previous) => ({ ...previous, [mode]: topic }));
+    void loadQuestion(mode, history, limit, topic);
+  }
+  function changeQuestion(m: Mode = mode, duration = limit) {
+    const topic = topics[m];
+    if (!topic) {
+      chooseTopic(m);
+      return;
+    }
+    reset();
+    window.scrollTo(0, 0);
+    setMode(m);
+    save("pp.mode", m);
+    setPrior([]);
+    void loadQuestion(
+      m,
+      history,
+      duration,
+      topic,
+      m === mode && duration === limit,
     );
+  }
+  function setDuration(t: QuestionRequest["seconds"]) {
+    setLimit(t);
+    if (
+      !choosing &&
+      t !== limit &&
+      (!question || (origin === "gateway" && !script))
+    )
+      changeQuestion(mode, t);
+    setModal("");
   }
   async function localText() {
     setOfflineBusy(true);
@@ -287,6 +406,7 @@ export default function Studio() {
     }
   }
   function start() {
+    openings.current.use(question);
     silence();
     setAnswer("");
     setInfo("");
@@ -337,7 +457,7 @@ export default function Studio() {
     setPhase("thinking");
     setInfo("");
     window.scrollTo(0, 0);
-    let result = { program: fallback(input), source: "local" };
+    let result: { program: string; source: string } | undefined;
     try {
       const r = await fetch("/api/coach", {
         method: "POST",
@@ -356,28 +476,24 @@ export default function Studio() {
       /* Local OpenUI program */
     }
     if (controller.signal.aborted) return;
+    result ??= { program: fallback(input), source: "local" };
     const take = {
       mode,
-      question: bank(mode).includes(question) ? question : "Custom practice",
+      // Never persist a chosen topic, a custom question or a derived prompt.
+      question: origin === "custom" ? "Custom practice" : "Topic practice",
+      pauses,
       date: new Date().getTime(),
       speed: pace(input),
       count: words(answer),
       fillers: cues(input).fillers.length,
     };
     const log = [take, ...history].slice(0, 40);
+    openings.current.clear();
     save(storage, log);
     setHistory(log);
     setProgram(result.program);
     setSource(result.source);
     setDraft(input.answer);
-    const pool = bank(mode);
-    const next = nextOpening(
-      pool,
-      log.filter((t) => t.mode === mode),
-      seen.current[mode],
-      input.answer,
-    );
-    save("pp.q." + mode, pool.indexOf(next));
     setAttempt((n) => n + 1);
     setPhase("review");
     window.scrollTo(0, 0);
@@ -442,11 +558,7 @@ export default function Studio() {
                       disabled={locked || phase === "typing"}
                       key={m}
                       onClick={() => {
-                        if (m !== mode)
-                          select(
-                            m,
-                            bank(m)[read("pp.q." + m, 0)] ?? bank(m)[0],
-                          );
+                        if (m !== mode) changeQuestion(m);
                       }}
                     >
                       <Icon />
@@ -467,178 +579,241 @@ export default function Studio() {
               </button>
             </div>
             <section
-              className={"stage " + mode + (phase === "typing" ? " short" : "")}
+              className={
+                "stage " +
+                mode +
+                (choosing ? " " + styles.choosing : "") +
+                (phase === "typing" ? " short" : "")
+              }
             >
               <div className="question" key={question}>
                 <div className="who">
-                  <span className="dot" /> {people[index]}
+                  <span className="dot" />
+                  <span style={{ display: "grid", gap: 3 }}>
+                    <span>{people[index]}</span>
+                    {question &&
+                      (origin === "local" ||
+                        (origin === "follow" && source === "local")) && (
+                        <small>Local question</small>
+                      )}
+                  </span>
                 </div>
-                <h1
-                  aria-live="polite"
-                  className={question.length > 95 ? "long" : ""}
-                >
-                  {question}
-                </h1>
-                <div className="under">
-                  <button
-                    disabled={locked}
-                    onClick={readQuestion}
-                    aria-label={
-                      speaking ? "Stop reading" : "Listen to question"
-                    }
-                  >
-                    {speaking ? <VolumeX /> : <Volume2 />}
-                  </button>
-                  {phase === "ready" && (
-                    <>
-                      <button onClick={changeQuestion}>
-                        <RefreshCw />
-                        New question
-                      </button>
+                {choosing ? (
+                  <TopicSetup
+                    mode={mode}
+                    key={mode}
+                    initial={topics[mode] ?? ""}
+                    generate={generateTopic}
+                    custom={openCustom}
+                    error={failed}
+                  />
+                ) : (
+                  <>
+                    {phase === "ready" && (
                       <button
-                        className="custom"
-                        onClick={openCustom}
-                        aria-label="Custom question"
+                        className={styles.change}
+                        aria-label="Change topic"
+                        onClick={() => chooseTopic(mode)}
                       >
                         <PencilLine />
-                        <span>Custom question</span>
+                        <span>
+                          {topics[mode] && origin !== "custom"
+                            ? topics[mode] + " · Change topic"
+                            : "Change topic"}
+                        </span>
                       </button>
-                    </>
-                  )}
-                </div>
+                    )}
+                    {!question ? (
+                      <h1 role="status" className="long">
+                        Pip is preparing a question…
+                      </h1>
+                    ) : origin === "gateway" ? (
+                      <Renderer
+                        library={questionLibrary}
+                        response={panelProgram(question)}
+                      />
+                    ) : (
+                      <Heading text={question} />
+                    )}
+                    <div className="under">
+                      <button
+                        disabled={locked || !question}
+                        onClick={readQuestion}
+                        aria-label={
+                          speaking ? "Stop reading" : "Listen to question"
+                        }
+                      >
+                        {speaking ? <VolumeX /> : <Volume2 />}
+                      </button>
+                      {phase === "ready" && (
+                        <>
+                          <button
+                            disabled={!question}
+                            onClick={() => changeQuestion()}
+                          >
+                            <RefreshCw />
+                            New question
+                          </button>
+                          <button
+                            className="custom"
+                            onClick={openCustom}
+                            aria-label="Custom question"
+                          >
+                            <PencilLine />
+                            <span>Custom question</span>
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </>
+                )}
               </div>
-              <Pip listening={active || speaking} />
+              <Pip listening={active || speaking || (!choosing && !question)} />
             </section>
+            {choosing && (
+              <p id="topic-privacy" className={styles.notice}>
+                Generating a question sends your topic and recent practice cues
+                to OpenUI. This browser keeps your topic in memory until you
+                leave the studio.
+              </p>
+            )}
             {script && (
               <div className="reference">
                 <strong>Your rehearsal notes</strong>
                 <p>{script}</p>
               </div>
             )}
-            {phase === "typing" ? (
-              <div className="entry">
-                <div className="between">
-                  <h2>{clip ? "Check your transcript" : "Your answer"}</h2>
-                  <button
-                    className="bare"
+            {!choosing &&
+              (phase === "typing" ? (
+                <div className="entry">
+                  <div className="between">
+                    <h2>{clip ? "Check your transcript" : "Your answer"}</h2>
+                    <button
+                      className="bare"
+                      disabled={offlineBusy}
+                      onClick={reset}
+                    >
+                      <X />
+                      Close
+                    </button>
+                  </div>
+                  {clip && (
+                    <div className="playback">
+                      <audio src={clip} controls />
+                      {!answer.trim() && (
+                        <button
+                          className="light"
+                          disabled={offlineBusy}
+                          onClick={localText}
+                        >
+                          {offlineBusy ? (
+                            <LoaderCircle className="spin" />
+                          ) : (
+                            <AudioLines />
+                          )}
+                          {offlineBusy
+                            ? "Transcribing…"
+                            : "Transcribe on device · 36 MB"}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  <textarea
                     disabled={offlineBusy}
-                    onClick={reset}
-                  >
-                    <X />
-                    Close
-                  </button>
+                    aria-label="Your answer"
+                    autoFocus
+                    rows={4}
+                    maxLength={2400}
+                    placeholder="Start with what happened, what you did and what changed…"
+                    value={answer}
+                    onChange={(e) => setAnswer(e.target.value)}
+                  />
+                  <div className="between">
+                    <span>
+                      {words(answer)} words
+                      {seconds > 0 ? " · " + clock(seconds) : ""}
+                    </span>
+                    <button
+                      className="primary"
+                      disabled={answer.trim().length < 2}
+                      onClick={review}
+                    >
+                      Coach my answer <ArrowRight />
+                    </button>
+                  </div>
+                  <p className="privacy">
+                    OpenUI receives your text, recent questions and practice
+                    cues. Audio stays out of the coaching request.
+                  </p>
                 </div>
-                {clip && (
-                  <div className="playback">
-                    <audio src={clip} controls />
-                    {!answer.trim() && (
-                      <button
-                        className="light"
-                        disabled={offlineBusy}
-                        onClick={localText}
-                      >
-                        {offlineBusy ? (
-                          <LoaderCircle className="spin" />
-                        ) : (
-                          <AudioLines />
-                        )}
-                        {offlineBusy
-                          ? "Transcribing…"
-                          : "Transcribe on device · 36 MB"}
-                      </button>
+              ) : (
+                <div className="booth">
+                  {goal && !active && <p className="goal">{goal}</p>}
+                  <div className="readout">
+                    <time>{clock(seconds)}</time>
+                    <Wave levels={levels} />
+                    <time>{clock(limit)}</time>
+                  </div>
+                  {active && (
+                    <p aria-live="polite">
+                      {phase === "permission"
+                        ? "Waiting for microphone access…"
+                        : answer.slice(-180) || "Listening…"}
+                    </p>
+                  )}
+                  <div className="controls">
+                    {active ? (
+                      <>
+                        <button
+                          className="primary"
+                          disabled={phase === "permission"}
+                          onClick={() => capture.current?.stop()}
+                        >
+                          <Square fill="currentColor" />
+                          Finish answer
+                        </button>
+                        <button
+                          className="light"
+                          onClick={() => {
+                            capture.current?.cancel();
+                            capture.current = null;
+                            reset();
+                          }}
+                        >
+                          Cancel
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          className="primary"
+                          disabled={!question}
+                          onClick={start}
+                        >
+                          <Mic />
+                          Record answer
+                        </button>
+                        <button
+                          className="light"
+                          disabled={!question}
+                          onClick={() => {
+                            silence();
+                            openings.current.use(question);
+                            setPhase("typing");
+                          }}
+                        >
+                          <Keyboard />
+                          Type instead
+                        </button>
+                      </>
                     )}
                   </div>
-                )}
-                <textarea
-                  disabled={offlineBusy}
-                  aria-label="Your answer"
-                  autoFocus
-                  rows={4}
-                  maxLength={2400}
-                  placeholder="Start with what happened, what you did and what changed…"
-                  value={answer}
-                  onChange={(e) => setAnswer(e.target.value)}
-                />
-                <div className="between">
-                  <span>
-                    {words(answer)} words
-                    {seconds > 0 ? " · " + clock(seconds) : ""}
-                  </span>
-                  <button
-                    className="primary"
-                    disabled={answer.trim().length < 2}
-                    onClick={review}
-                  >
-                    Coach my answer <ArrowRight />
-                  </button>
-                </div>
-                <p className="privacy">
-                  OpenUI receives your text, recent questions and practice cues.
-                  Audio stays out of the coaching request.
-                </p>
-              </div>
-            ) : (
-              <div className="booth">
-                {goal && !active && <p className="goal">{goal}</p>}
-                <div className="readout">
-                  <time>{clock(seconds)}</time>
-                  <Wave levels={levels} />
-                  <time>{clock(limit)}</time>
-                </div>
-                {active && (
-                  <p aria-live="polite">
-                    {phase === "permission"
-                      ? "Waiting for microphone access…"
-                      : answer.slice(-180) || "Listening…"}
+                  <p className="privacy">
+                    <LockKeyhole />
+                    Dictation may use your browser’s speech service.
                   </p>
-                )}
-                <div className="controls">
-                  {active ? (
-                    <>
-                      <button
-                        className="primary"
-                        disabled={phase === "permission"}
-                        onClick={() => capture.current?.stop()}
-                      >
-                        <Square fill="currentColor" />
-                        Finish answer
-                      </button>
-                      <button
-                        className="light"
-                        onClick={() => {
-                          capture.current?.cancel();
-                          capture.current = null;
-                          reset();
-                        }}
-                      >
-                        Cancel
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button className="primary" onClick={start}>
-                        <Mic />
-                        Record answer
-                      </button>
-                      <button
-                        className="light"
-                        onClick={() => {
-                          silence();
-                          setPhase("typing");
-                        }}
-                      >
-                        <Keyboard />
-                        Type instead
-                      </button>
-                    </>
-                  )}
                 </div>
-                <p className="privacy">
-                  <LockKeyhole />
-                  Dictation may use your browser’s speech service.
-                </p>
-              </div>
-            )}
+              ))}
             {info && <p role="status">{info}</p>}
           </>
         )}
@@ -665,7 +840,11 @@ export default function Studio() {
                 <ArrowLeft />
                 Back
               </button>
-              <button className="light" onClick={changeQuestion}>
+              <button
+                className="light"
+                disabled={!question}
+                onClick={() => changeQuestion()}
+              >
                 <RefreshCw />
                 New question
               </button>
@@ -683,7 +862,7 @@ export default function Studio() {
                 original: answer.trim(),
                 draft,
                 change: setDraft,
-                next: (q) => select(mode, q, true),
+                next: (q) => select(mode, q, "follow"),
                 recordLine: (line) => {
                   setScript(line);
                   start();
@@ -721,19 +900,9 @@ export default function Studio() {
               <X />
             </button>
           </div>
-          {modal === "Time limit" &&
-            [30, 60, 90, 120].map((t) => (
-              <button
-                key={t}
-                className="row"
-                onClick={() => {
-                  setLimit(t);
-                  setModal("");
-                }}
-              >
-                {t} seconds {limit === t && <Check />}
-              </button>
-            ))}
+          {modal === "Time limit" && (
+            <TimeOptions limit={limit} choose={setDuration} />
+          )}
           {modal === "Your question" && (
             <form
               onSubmit={(e) => {
@@ -811,17 +980,25 @@ export default function Studio() {
                     {h.count} words{h.speed ? " · " + h.speed + " wpm" : ""} ·{" "}
                     {h.fillers} possible fillers
                   </span>
-                  {h.question !== "Custom practice" && phase !== "typing" && (
-                    <button
-                      aria-label="Retry question"
-                      onClick={() => select(h.mode, h.question)}
-                    >
-                      <RotateCcw />
-                    </button>
-                  )}
+                  {h.question !== "Custom practice" &&
+                    h.question !== "Topic practice" &&
+                    phase !== "typing" && (
+                      <button
+                        aria-label="Retry question"
+                        onClick={() =>
+                          select(
+                            h.mode,
+                            h.question,
+                            h.generated ? "gateway" : "local",
+                          )
+                        }
+                      >
+                        <RotateCcw />
+                      </button>
+                    )}
                 </div>
               ))}
-              {!!history.length && (
+              {(!!history.length || !!question) && (
                 <button
                   className="bare"
                   onClick={() => setModal("Clear history?")}
@@ -834,14 +1011,20 @@ export default function Studio() {
           )}
           {modal === "Clear history?" && (
             <>
-              <p>This removes your saved practice stats from this browser.</p>
+              <p>
+                This removes your saved practice stats and recent opening
+                questions from this browser.
+              </p>
               <button
                 className="primary"
                 onClick={() => {
+                  openings.current.clear();
                   setHistory([]);
                   save(storage, []);
                   seen.current = {};
-                  modes.forEach((m) => save("pp.q." + m, 0));
+                  save(openingStorage, {});
+                  setTopics({});
+                  if (!question) chooseTopic(mode);
                   setModal("");
                 }}
               >
@@ -853,8 +1036,10 @@ export default function Studio() {
             <>
               <h3>1. Pick your panel</h3>
               <p>
-                Choose an interview, viva or pitch. Change the question or write
-                your own.
+                Choose a panel and topic or enter your own question. Pip sends
+                the topic, panel, time limit, recent delivery stats and this
+                topic’s previous questions to OpenUI. Topics and their questions
+                stay out of saved practice history.
               </p>
               <h3>2. Give it a go</h3>
               <p>

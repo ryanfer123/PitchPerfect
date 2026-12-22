@@ -12,8 +12,8 @@ import {
 import Image from "next/image";
 import { Preview, Film } from "./preview";
 import "./product.css";
-const androidRelease = "https://github.com/ryanfer123/PitchPerfect/releases/tag/android-v1.0.1-preview";
-const androidApk = "https://github.com/ryanfer123/PitchPerfect/releases/download/android-v1.0.1-preview/pitchperfect-android-1.0.1-preview.apk";
+const androidRelease = "https://github.com/ryanfer123/PitchPerfect/releases/tag/android-v1.1.0-preview";
+const androidApk = "https://github.com/ryanfer123/PitchPerfect/releases/download/android-v1.1.0-preview/pitchperfect-android-1.1.0-preview.apk";
 
 export const metadata = {
   title: "PitchPerfect · Practise for the real thing",
@@ -61,7 +61,7 @@ const faq = [
   ],
   [
     "What else is in Training?",
-    "In Sparring, choose a placement officer, viva examiner or another panel. Set the pressure, then answer three questions aloud in English. You can also rehearse a script, tell a story around three keywords or practise one sentence in short beats. Talk to Pip gives you a technique and links to a relevant drill.",
+    "In Sparring, pick a panel and tell Pip about your project, idea or target role. Choose 1, 2, 3 or 5 minutes of speaking time and set the pressure. Pip’s questions don’t use up your time. Gemma writes the questions on your phone. Answer aloud in English and the panel follows up on what you say. You can also rehearse a script, tell a story around three keywords or practise one sentence in short beats. Talk to Pip gives you a technique and links to a relevant drill.",
   ],
 ];
 export default function Product() {
@@ -94,8 +94,8 @@ export default function Product() {
             </h1>
             <p>
               Meet Pip, your speaking coach for placement interviews, project
-              vivas and pitches. Give an answer, work on one thing and try it
-              again.
+              vivas and pitches. Pick your topic, answer aloud and practise
+              the follow-up.
             </p>
             <div className="launch">
               <a className="go sun" href="/studio">
@@ -151,7 +151,8 @@ export default function Product() {
             <a className="go sun" href={androidApk}>
               <Download aria-hidden="true" /> Download Android APK
             </a>
-            <p>Guest preview 1.0.1 · Android 8+ · arm64 or x86_64 · ~200 MiB.</p>
+            <p>Guest preview 1.1.0 · Android 8+ · arm64 or x86_64 · ~200 MiB.</p>
+            <p>Installs alongside 1.0.1 with separate practice history.</p>
             <a className="more" href={androidRelease}>
               Release notes and checksum <ArrowUpRight aria-hidden="true" />
             </a>
@@ -203,6 +204,7 @@ export default function Product() {
           <div>
             <strong className="kicker">Product demo</strong>
             <h2 id="demo-title">See PitchPerfect <em>in action.</em></h2>
+            <a className="androidFilm" href="/pitchperfect-live.mp4">Watch the Android walkthrough · 58 sec</a>
           </div>
           <Film />
         </section>

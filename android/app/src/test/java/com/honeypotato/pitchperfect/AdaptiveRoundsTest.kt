@@ -75,4 +75,66 @@ class AdaptiveRoundsTest {
         assertNull(timedRole("clarity"))
         assertNull(timedRole("pace"))
     }
+
+    @Test fun timedDurationBalancesEveryBudgetWithoutDroppingSeconds() {
+        for (person in Panel.entries) for (level in Pressure.entries) {
+            val first = person.exercise(level)
+            for (seconds in listOf(60, 120, 180, 300)) {
+                val timed = first.timedDuration(person, level, seconds, QuestionTrail())
+                val slots = timed.turns.map { it.seconds }
+                assertEquals(seconds, slots.sum())
+                assertTrue(slots.all { it in 15..30 })
+                assertTrue(slots.max() - slots.min() <= 1)
+                if (seconds % level.seconds == 0) assertTrue(slots.all { it == level.seconds })
+                assertEquals(first.turns.first().prompt, timed.turns.first().prompt)
+                assertEquals(slots.size, timed.turns.map { questionKey(it.prompt) }.distinct().size)
+            }
+        }
+    }
+
+    @Test fun fiveMinutesKeepsGeneratingFollowUpsFromTheLatestAnswer() {
+        val schedule = panel.exercise(Pressure.Tough).timedDuration(panel, Pressure.Tough, 300, QuestionTrail())
+        val questions = TimedQuestions(panel, Pressure.Tough, QuestionTrail(), DeliveryWindow())
+        assertEquals(20, schedule.turns.size)
+        var current = schedule.turns.first()
+        for (index in schedule.turns.indices) {
+            questions.shown(current.prompt)
+            val answer = "I tested prototype $index"
+            val slot = schedule.turns.getOrNull(index + 1)
+            val request = questions.answered(current.prompt, take(answer), slot)
+            if (slot == null) {
+                assertNull(request)
+                break
+            }
+            requireNotNull(request)
+            assertEquals(current.prompt, request.current)
+            assertEquals(answer, request.answer)
+            assertEquals(index + 2, request.index)
+            assertTrue("${slot.seconds}-second" in request.focus)
+            val question = "How did prototype $index perform?"
+            current = requireNotNull(questions.generated(request, slot, question))
+            assertEquals(question, current.prompt)
+            assertEquals(slot.seconds, current.seconds)
+        }
+    }
+
+    @Test fun fiveMinuteGuidedRoundsRetainCustomOpeningsAndAvoidRepeatedProbes() {
+        for (person in Panel.entries) for (level in Pressure.entries) {
+            val opener = "Which issue did you fix?"
+            val timed = person.exercise(level).withOpening(opener).timedDuration(person, level, 300, QuestionTrail())
+            val guided = TimedQuestions(person, level, QuestionTrail(), DeliveryWindow(), custom = true)
+            var current = timed.turns.first()
+            assertEquals(opener, current.prompt)
+            val seen = mutableSetOf<String>()
+            for (index in timed.turns.indices) {
+                guided.shown(current.prompt)
+                assertTrue("$person $level $index ${current.prompt}", seen.add(questionKey(current.prompt)))
+                val next = guided.advance(current.prompt, take("I fixed a bug during our trial"),timed.turns.getOrNull(index + 1))
+                if (index == timed.turns.lastIndex) assertNull(next) else {
+                    current = requireNotNull(next)
+                    if (current.instruction != "New scenario") assertNotEquals(timed.turns[index+1].prompt, current.prompt)
+                }
+            }
+        }
+    }
 }

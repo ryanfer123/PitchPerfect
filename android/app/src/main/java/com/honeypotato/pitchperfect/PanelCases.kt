@@ -1,6 +1,7 @@
 package com.honeypotato.pitchperfect
 
-// Scenario continuations are for timer-only turns without a spoken answer.
+// Timer-only turns use each scenario in order. Spoken turns can borrow a relevant
+// probe when the answer supplies no stronger lead. See docs/sparring-sources.md.
 private data class Case(
     val opening:String, val probe:String, val gentleClose:String,
     val objection:String, val hardClose:String
@@ -35,7 +36,23 @@ private val cases = mapOf(
         Case("How would you test a speech recogniser for a multilingual classroom?",
             "What would count as a transcription error?", "How would you prepare a reference transcript?",
             "The same speakers appear in training and testing. Why is that a problem?",
-            "The average improves while one language gets worse. What would you report?")
+            "The average improves while one language gets worse. What would you report?"),
+        Case("What problem did your project solve that earlier work left open?",
+            "Which earlier approach came closest?", "Who would notice the difference?",
+            "If an existing tool solved half the problem, what would you keep?",
+            "Which comparison would make you reconsider your claim of originality?"),
+        Case("Why did you choose your project method over the alternatives?",
+            "Which alternative did you try first?", "Which resource did your approach need?",
+            "If you lost access to that resource, which method would you choose?",
+            "Where would a simpler method outperform yours?"),
+        Case("What is the biggest limitation of your final-year project?",
+            "Which result does it affect most?", "What would you test with another week?",
+            "If the limitation stayed, what narrower claim could you defend?",
+            "Which new result would overturn your conclusion?"),
+        Case("A junior wants to repeat your experiment. Where should they begin?",
+            "Which settings should they write down?", "How should they record unusual readings?",
+            "They get a different result. Which part of the setup would you inspect first?",
+            "How would you separate a genuine effect from variation between runs?")
     ),
     Panel.Recruiter to listOf(
         Case("Tell me about a time you had to learn a tool quickly.",
@@ -65,7 +82,23 @@ private val cases = mapOf(
         Case("How would you explain a technical delay to a customer who needs an answer today?",
             "What would your first sentence be?", "When would you promise an update?",
             "Engineering has no estimate yet. What can you commit to?",
-            "The customer threatens to cancel. How would you handle that call?")
+            "The customer threatens to cancel. How would you handle that call?"),
+        Case("Introduce yourself through one experience that prepared you for this role.",
+            "Which skill did you use most?", "Where would you use it in your first week?",
+            "What would your project partner say you still need to learn?",
+            "If the role changed tomorrow, which part of that experience would still help?"),
+        Case("Why did you choose this role over other campus offers?",
+            "Which part of the job interests you most?", "Where have you tried similar work?",
+            "If your first assignment involved routine work, how would you approach it?",
+            "How would you decide after a month whether the role suited you?"),
+        Case("Tell me about a mistake you made during a college project.",
+            "Who first noticed the mistake?", "What did you change afterwards?",
+            "How would you explain the mistake to someone who relied on your work?",
+            "What would you do if fixing it meant missing the submission date?"),
+        Case("Pick a project on your CV. Which result are you proudest of?",
+            "What part did you build yourself?", "How did a teammate use your work?",
+            "How much of that result can you attribute to your own decision?",
+            "What evidence could you show me if the demo stopped working?")
     ),
     Panel.Judge to listOf(
         Case("Pitch a way for day scholars to find a safe ride home after evening labs.",
@@ -95,7 +128,23 @@ private val cases = mapOf(
         Case("Pitch a service that connects students with short paid projects.",
             "Who would post the first project?", "How would a student apply?",
             "How would you stop companies from asking for free work?",
-            "What would one completed project cost you to arrange?")
+            "What would one completed project cost you to arrange?"),
+        Case("What does your prototype let someone do that they cannot do today?",
+            "Which existing option did you compare it with?", "What is the first step of the demo?",
+            "What if a familiar app added your main feature next month?",
+            "Which part of your solution would still give users a reason to switch?"),
+        Case("Walk me through the part of your hackathon demo that works end to end.",
+            "What input can I try myself?", "What output should I expect?",
+            "If a key service went offline during judging, what would still work?",
+            "How would you show that the result came from the input I supplied?"),
+        Case("How would you prove your idea helps students outside your own college?",
+            "Who would you invite to a second pilot?", "What would you measure on their first day?",
+            "What if students at the second college use a different language?",
+            "Which pilot result would persuade you to stop expanding?"),
+        Case("Who would keep your project running after the hackathon?",
+            "Which task needs regular attention?", "What does one month of hosting cost?",
+            "If free hosting ended tomorrow, what would you change first?",
+            "What would happen if your only maintainer graduated?")
     ),
     Panel.Client to listOf(
         Case("We lose lab equipment each term. How would your team help us track it?",
@@ -125,7 +174,23 @@ private val cases = mapOf(
         Case("We want to collect anonymous course feedback. How would you set it up?",
             "Who would see the responses?", "How would we share a summary?",
             "Our smallest class has four students. How would you protect their identities?",
-            "How could we prevent duplicate entries while keeping replies anonymous?")
+            "How could we prevent duplicate entries while keeping replies anonymous?"),
+        Case("Our college wants to improve placements. What would you ask us before proposing a solution?",
+            "Which part of the current process would you observe?", "Who should join our next meeting?",
+            "Students and recruiters want different things. How would you decide where to start?",
+            "Which finding would convince you we should keep the current system?"),
+        Case("I like your proposal, but our finance committee decides. What should I take to them?",
+            "Which cost should I explain first?", "What would we pay for a small trial?",
+            "If the committee asks us to halve the budget, what stays?",
+            "How would you show a return before the next budget meeting?"),
+        Case("Our team needs a working admissions portal before counselling. What can you commit to?",
+            "Which feature needs to work on day one?", "When could we test the first version?",
+            "Our approval arrives late. What can you still deliver on time?",
+            "Who makes the final call if a critical test fails before launch?"),
+        Case("We already use a spreadsheet for fees. Why should we change?",
+            "Which entry could we stop doing by hand?", "How would you train our accounts team?",
+            "Some old records have no student ID. How would you handle them?",
+            "How would you restore our records if the transfer failed?")
     ),
     Panel.Debater to listOf(
         Case("Should colleges replace attendance rules with project assessments?",
@@ -155,7 +220,23 @@ private val cases = mapOf(
         Case("Should campus shops go completely cashless?",
             "Which shoppers would see the biggest change?", "What would happen at checkout?",
             "A visitor has no phone. What options should they have?",
-            "How much inconvenience during an outage would you accept for faster payments?")
+            "How much inconvenience during an outage would you accept for faster payments?"),
+        Case("Should students be allowed to use AI tools for graded assignments?",
+            "Where would you draw the line on assistance?", "How should students disclose what they used?",
+            "What about students who cannot pay for premium tools?",
+            "How could a teacher check individual understanding without banning the tools?"),
+        Case("Should a new graduate work from home or join the team in person?",
+            "What would help a fresher learn fastest?", "How would a manager give feedback?",
+            "What if travelling to the office took half a working day?",
+            "What arrangement would work for a teammate who needs daily guidance?"),
+        Case("Should colleges let students attend theory classes online?",
+            "Which subjects would suit this best?", "How would a student ask questions?",
+            "What would you say to a student sharing a phone with siblings?",
+            "Which result would justify bringing a class back to campus?"),
+        Case("Should a college use social media as its main notice board?",
+            "Who might miss an announcement?", "How would students recognise an official post?",
+            "If a false timetable spread first, how would you correct it?",
+            "Would you keep your position if students had to create a public profile?")
     )
 )
 
@@ -172,4 +253,17 @@ internal fun panelDrill(panel:Panel, level:Pressure, index:Int):Drill {
         if (level == Pressure.Easy) scene.gentleClose else scene.hardClose)
     return base.copy(turns = base.turns.mapIndexed { i, turn -> turn.copy(prompt = prompts[i]) },
         question = scene.opening)
+}
+
+// Only continue a scenario we actually asked. In particular, a custom question
+// must never inherit the default panel's people, locations or figures.
+internal fun scenarioProbes(role: Panel, asked: String, tone: QuestionTone): List<String> {
+    val scene = if (asked == role.opening) {
+        Case(role.opening, role.gentle[0], role.gentle[1], role.tough[0], role.tough[1])
+    } else cases.getValue(role).firstOrNull { it.opening == asked } ?: return emptyList()
+    return when(tone) {
+        QuestionTone.Guide -> listOf(scene.probe, scene.gentleClose)
+        QuestionTone.Explore -> listOf(scene.probe, scene.gentleClose, scene.hardClose)
+        QuestionTone.Stretch -> listOf(scene.objection, scene.hardClose)
+    }
 }

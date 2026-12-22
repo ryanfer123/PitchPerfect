@@ -10,8 +10,11 @@ import androidx.compose.ui.graphics.drawscope.*
 
 /** Five illustrated panel members, in the same navy and warm palette as Pip. */
 @Composable
-internal fun PanelPortrait(panel: Panel, active: Boolean, modifier: Modifier) {
+internal fun PanelPortrait(panel: Panel, active: Boolean, modifier: Modifier, speaking: Boolean=false) {
     val lift by animateFloatAsState(if (active) 1f else .88f, spring(.58f, 490f), label = "Panel lift")
+    val mouth=if(speaking && android.animation.ValueAnimator.areAnimatorsEnabled())
+        rememberInfiniteTransition(label="Interviewer").animateFloat(0f,1f,infiniteRepeatable(
+            tween(155,easing=FastOutSlowInEasing),RepeatMode.Reverse),label="Speech") else null
     Canvas(modifier) {
         val deep = Color(0xff18233d)
         val hair = when (panel) {
@@ -81,7 +84,9 @@ internal fun PanelPortrait(panel: Panel, active: Boolean, modifier: Modifier) {
                         }
                         block(x-3, 45, 6, 9, 3, deep)
                     }
-                    if (panel != Panel.Examiner) drawArc(deep, 16f, 148f, false,
+                    if(mouth!=null){
+                        drawOval(deep,Offset(43f,57f),Size(14f,3f+mouth.value*6))
+                    } else if (panel != Panel.Examiner) drawArc(deep, 16f, 148f, false,
                         Offset(42f, 55f), Size(16f, 10f), style = Stroke(3f, cap = StrokeCap.Round))
                 }
             }

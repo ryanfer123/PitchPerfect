@@ -54,20 +54,17 @@ internal fun spokenPrompt(code:String,mode:String,question:String,answer:String,
 }
 
 internal suspend fun voiceReply(model:Gemma?,code:String,mode:String,turn:Int,question:String,answer:String,previous:String,
-    trail:QuestionTrail=QuestionTrail(),tone:QuestionTone=questionTone(answer)):String {
-    val frame=frameQuestion(roleFor(mode),code,answer,question,trail,tone,previous)
-    val fallback=frame.fallback
-    if(model==null)return fallback
-    return try{
-        withTimeoutOrNull(45000){
-            val prompt=spokenPrompt(code,mode,question,answer,previous)+"\n"+frame.direction()+
-                "\nAlready asked (do not repeat): "+trail.hint()
-            val raw=model.answer(prompt,41+turn).text
-                .replace("**","").trim()
-            val tip=checkedTip(raw,code,fallback,"$question $previous $answer")
-            frame.finish(guardFollowUp(answer,tip),question,trail)
-        } ?: fallback
-    }catch(e:CancellationException){throw e}catch(_:Exception){fallback}
+    trail:QuestionTrail=QuestionTrail(),tone:QuestionTone=questionTone(answer),subject:String="",onGuided:(Boolean)->Unit={}):String {
+    val person=roleFor(mode)
+    val request=InterviewRequest(person=person,subject=subject,current=question,answer=answer,previous=previous,
+        history=trail.hint().split(" / ").filter{it.isNotBlank()},language=code,tone=tone,index=turn+1)
+    val result=practiceQuestion(request,trail,{
+        guidedForSubject(subject,frameQuestion(person,code,answer,question,trail,tone,previous).fallback)
+    }){
+        model?.interviewQuestion(it)
+    }
+    onGuided(result.guided)
+    return result.text
 }
 
 @Composable private fun VoiceHelp(){
@@ -107,7 +104,7 @@ internal suspend fun voiceReply(model:Gemma?,code:String,mode:String,turn:Int,qu
 }
 
 @Composable internal fun VoiceCoachEntry(mode:String="Interview",prompt:String="",compact:Boolean=false,enabled:Boolean=true,
-    rotation:DrillRotation?=null,answered:()->Unit={}){
+    rotation:DrillRotation?=null,sharedModel:Gemma?=null,initialGuided:Boolean=false,subject:String="",answered:(PracticeQuestion)->Unit={}){
     var show by remember{mutableStateOf(false)}
     if(compact){
         val label=rehearsalTitle
@@ -115,13 +112,21 @@ internal suspend fun voiceReply(model:Gemma?,code:String,mode:String,turn:Int,qu
             Glyph("Mic",Modifier.size(22.dp),if(night)gold else ink)
         }
     }else SettingRow(rehearsalTitle,"panel",tr("Practise a conversation","बातचीत का अभ्यास","संभाषणाचा सराव","உரையாடல் பயிற்சி")){show=true}
-    if(show) VoiceConversation(mode,prompt,rotation,answered){show=false}
+    if(show){
+        var selected by remember(mode,subject){mutableStateOf(subject)}
+        if(prompt.isBlank() && selected.isBlank()){
+            Sheet(chooseTopicLabel,{show=false},mode){
+                PanelSubject(roleFor(mode),""){selected=cleanPracticeSubject(it)}
+            }
+        }else VoiceConversation(mode,prompt,rotation,answered,sharedModel=sharedModel,
+            initialGuided=initialGuided,subject=selected){show=false}
+    }
 }
 
 private enum class Phase { Ready, Loading, Listening, Sending, Thinking }
 
-@Composable internal fun VoiceConversation(mode:String,prompt:String,rotation:DrillRotation?=null,answered:()->Unit={},
-    coaching:Suggestion?=null,openDrill:(String)->Unit={},close:()->Unit) {
+@Composable internal fun VoiceConversation(mode:String,prompt:String,rotation:DrillRotation?=null,answered:(PracticeQuestion)->Unit={},
+    coaching:Suggestion?=null,openDrill:(String)->Unit={},sharedModel:Gemma?=null,initialGuided:Boolean=false,subject:String="",close:()->Unit) {
     val context=LocalContext.current.applicationContext
     val owner=LocalLifecycleOwner.current
     val prefs=remember{context.getSharedPreferences("practice",0)}
@@ -141,8 +146,8 @@ private enum class Phase { Ready, Loading, Listening, Sending, Thinking }
     var focus by remember(trail){mutableStateOf(coaching?.focus ?: Focus.Auto)}
     var reply by remember(trail){mutableStateOf(if(coaching!=null)coachWelcome(code)
         else if(code=="en" && opening.isNotBlank() && !usedOpening)opening
-        else trail.choose(voiceOpenings(code,mode)))}
-    LaunchedEffect(trail){if(coaching==null)trail.note(reply)}
+        else "")}
+    var guided by remember(trail){mutableStateOf(initialGuided)}
     var heard by remember{mutableStateOf("")}
     var meter by remember{mutableStateOf<Meter?>(null)}
     var failure by remember{mutableStateOf("")}
@@ -151,7 +156,23 @@ private enum class Phase { Ready, Loading, Listening, Sending, Thinking }
     val speaker=rememberSpeaker()
     val native=remember{RegionalListener(context)}
     val regional=code=="mr" || code=="ta"
-    val gemma=remember{if(Gemma.ready(context))Gemma(context,enableAudio=true) else null}
+    val gemma=sharedModel ?: rememberPracticeModel("voice")
+    LaunchedEffect(trail){
+        if(coaching!=null)return@LaunchedEffect
+        if(reply.isBlank()){
+            val request=InterviewRequest(person=roleFor(mode),language=code,current=opening,subject=subject,
+                focus="Spoken rehearsal. Use the selected language and keep the original topic.")
+            val first=practiceQuestion(request,trail,{
+                if(code=="en" && subject.isNotBlank())subjectOpening(mode,subject,trail)
+                else guidedForSubject(subject,trail.choose(voiceOpenings(code,mode)))
+            }){
+                gemma?.interviewQuestion(it)
+            }
+            guided=first.guided
+            reply=first.text
+        }
+        trail.note(reply)
+    }
     var clip by remember{mutableStateOf<ShortVoiceTake?>(null)}
     var useHindi by remember(code){mutableStateOf(false)}
     val outputCode=if(useHindi)"hi" else code
@@ -168,7 +189,6 @@ private enum class Phase { Ready, Loading, Listening, Sending, Thinking }
         owner.lifecycle.addObserver(observer)
         onDispose{owner.lifecycle.removeObserver(observer);stop()}
     }
-    LaunchedEffect(gemma){try{awaitCancellation()}finally{gemma?.release()}}
     val noSpeech=tr("I didn’t catch that. Try again.","फिर से बोलें।","पुन्हा बोला.","மீண்டும் பேசுங்கள்.")
     val missing=tr("This phone needs a speech pack for this language.","इस भाषा का स्पीच पैक चाहिए।","या भाषेचा स्पीच पॅक हवा.","இந்த மொழிக்கு பேச்சுத் தொகுப்பு தேவை.")
     var asked by remember(code){mutableStateOf("")}
@@ -200,7 +220,7 @@ private enum class Phase { Ready, Loading, Listening, Sending, Thinking }
             val observation=if(correction)lastDelivery else delivery
             val baseline=window.samples().drop(if(correction && lastDelivery!=null)1 else 0)
             val style=questionTone(text,observation,baseline,previous=if(correction)priorTone else tone)
-            val result=voiceReply(gemma,code,mode,next,question,text,previous,trail,style)
+            val result=voiceReply(gemma,code,mode,next,question,text,previous,trail,style,subject){guided=it}
             ensureActive()
             if(!correction){
                 priorTone=tone
@@ -208,7 +228,6 @@ private enum class Phase { Ready, Loading, Listening, Sending, Thinking }
                 window.add(delivery)
                 if(code=="en" && turn==0 && !usedOpening && opening.isNotBlank()){
                     usedOpening=true
-                    answered()
                 }
             }
             tone=style
@@ -220,7 +239,7 @@ private enum class Phase { Ready, Loading, Listening, Sending, Thinking }
         }
     }
     fun listen(){
-        if(!ready || !owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))return
+        if(!ready || reply.isBlank() || !owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))return
         speaker.stop();failure="";heard="";offerInstall=false
         if(regional && gemma!=null){
             val take=ShortVoiceTake()
@@ -279,7 +298,11 @@ private enum class Phase { Ready, Loading, Listening, Sending, Thinking }
     }
     val reading=speaker.speaking
     val stopText=tr("Stop","रोकें","थांबा","நிறுத்து")
-    Sheet(if(coaching!=null)voiceTitle else rehearsalTitle,{stop();close()},footer={
+    Sheet(if(coaching!=null)voiceTitle else rehearsalTitle,{
+        stop()
+        if(coaching==null && code=="en" && turn>0)answered(PracticeQuestion(reply,guided))
+        close()
+    },footer={
         Column(Modifier.padding(bottom=12.dp)){
             if(phase==Phase.Listening){
                 Text(heard.ifBlank{meter?.let{stamp(it.tick)+if(regional)" / 00:20" else " / 00:45"} ?: tr("Listening…","सुन रहा हूँ…","ऐकतोय…","கேட்கிறேன்…")},
@@ -291,7 +314,7 @@ private enum class Phase { Ready, Loading, Listening, Sending, Thinking }
                 Phase.Loading,Phase.Sending->tr("One moment…","एक पल…","एक क्षण…","ஒரு நிமிடம்…")
                 Phase.Listening->if(coaching!=null)tr("Done speaking","हो गया","झाले","முடிந்தது") else tr("Finish answer","जवाब पूरा करें","उत्तर पूर्ण करा","பதிலை முடி")
                 else->tr("Speak to Pip","Pip से बोलें","Pip शी बोला","Pip உடன் பேசவும்")
-            },ready || phase==Phase.Listening,if(ready)"Mic" else "Stop"){
+            },(ready && reply.isNotBlank()) || phase==Phase.Listening,if(ready)"Mic" else "Stop"){
                 if(ready){
                     speaker.stop()
                     if(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)listen()
@@ -336,16 +359,17 @@ private enum class Phase { Ready, Loading, Listening, Sending, Thinking }
             val mood=when{
                 reading->PipMood.Talking
                 phase==Phase.Listening->PipMood.Listening
-                !ready->PipMood.Thinking
+                !ready || reply.isBlank()->PipMood.Thinking
                 else->PipMood.Ready
             }
             PipStage(if(ready)2 else 1,Modifier.fillMaxWidth().padding(top=15.dp,bottom=8.dp)
                 .height(if(last.isEmpty())135.dp else 94.dp),mood,meter?.level ?: 0f,wide=true)
-            Text(reply,Modifier.fillMaxWidth().arrive(reply,vertical=5)
+            if(coaching==null && guided && reply.isNotBlank())Text(guidedLabel,color=muted,fontSize=16.sp)
+            Text(reply.ifBlank{preparingLabel},Modifier.fillMaxWidth().arrive(reply,vertical=5)
                 .semantics{liveRegion=LiveRegionMode.Polite},textAlign=TextAlign.Center,
                 fontFamily=voiceFont,fontSize=if(last.isBlank())23.sp else 19.sp,
                 lineHeight=if(last.isBlank())29.sp else 25.sp)
-            TextButton({if(reading)speaker.stop() else speaker.say(reply,outputCode,rate=tone?.rate?:.94f)},enabled=ready,
+            TextButton({if(reading)speaker.stop() else speaker.say(reply,outputCode,rate=tone?.rate?:.94f)},enabled=ready && reply.isNotBlank(),
                 modifier=Modifier.padding(top=6.dp).heightIn(min=48.dp)){
                 val tint=if(!ready)muted else if(night)gold else ink
                 Glyph(if(reading)"Stop" else "Play",Modifier.size(19.dp),tint)

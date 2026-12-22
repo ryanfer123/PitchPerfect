@@ -1,3 +1,4 @@
+import { generate } from "../gateway";
 import { generateSystemPrompt } from "@openuidev/lang-core";
 import spec from "@/generated/spec.json";
 import { requestSchema, cues, fallback } from "@/lib/coach";
@@ -5,7 +6,6 @@ import { validate } from "@/lib/validate";
 export const maxDuration = 30;
 const { promptOptions, ...library } = spec;
 const prompt = generateSystemPrompt({ cloud: true, library, promptOptions });
-const requests = new Map<string, number[]>();
 export async function POST(req: Request) {
   if (
     !req.headers.get("content-type")?.startsWith("application/json") ||
@@ -28,45 +28,13 @@ export async function POST(req: Request) {
       { program, source },
       { headers: { "Cache-Control": "private, no-store" } },
     );
-  const host = (req.headers.get("x-real-ip") ?? "local").slice(0, 65);
-  const now = Date.now();
-  const hits = (requests.get(host) ?? []).filter((t) => now - t < 60000);
-  if (hits.length >= 12 || !process.env.THESYS_API_KEY)
-    return respond(fallback(i), "local");
-  if (requests.size > 3000) requests.clear();
-  requests.set(host, [...hits, now]);
-  try {
-    const result = await fetch("https://api.thesys.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: "Bearer " + process.env.THESYS_API_KEY,
-      },
-      signal: AbortSignal.any([req.signal, AbortSignal.timeout(21000)]),
-      cache: "no-store",
-      body: JSON.stringify({
-        model: "google/gemini-4-hydrogen-free",
-        stream: false,
-        max_tokens: 5500,
-        reasoning_effort: "low",
-        messages: [
-          { role: "system", content: prompt },
-          {
-            role: "user",
-            content: JSON.stringify({ ...i, delivery: cues(i) }),
-          },
-        ],
-      }),
-    });
-    if (result.ok) {
-      const raw = (await result.json()).choices?.[0]?.message?.content;
-      if (typeof raw === "string") {
-        const program = validate(raw, i);
-        if (program) return respond(program, "gateway");
-      }
+  const raw = await generate(req, "coach", prompt, { ...i, delivery: cues(i) });
+  if (raw)
+    try {
+      const program = validate(raw, i);
+      if (program) return respond(program, "gateway");
+    } catch {
+      // An invalid workshop should not strand the speaker on the review screen.
     }
-  } catch {
-    /* A local workshop still works during a network outage. */
-  }
   return respond(fallback(i), "local");
 }

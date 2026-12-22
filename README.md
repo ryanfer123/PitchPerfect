@@ -4,11 +4,11 @@
 
 [![PitchPerfect, a speaking coach for interviews, vivas and pitches](public/screens/hero.webp)](https://pitchperfect-mu.vercel.app/studio)
 
-[**Open the studio**](https://pitchperfect-mu.vercel.app/studio) · [Product tour](https://pitchperfect-mu.vercel.app/) · [Watch the demo](https://pitchperfect-mu.vercel.app/pitchperfect-demo.mp4) · [Download Android preview](https://github.com/ryanfer123/PitchPerfect/releases/tag/android-v1.0.1-preview)
+[**Open the studio**](https://pitchperfect-mu.vercel.app/studio) · [Product tour](https://pitchperfect-mu.vercel.app/) · [Web demo](https://pitchperfect-mu.vercel.app/pitchperfect-demo.mp4) · [Android demo](https://pitchperfect-mu.vercel.app/pitchperfect-live.mp4) · [Download Android preview](https://github.com/ryanfer123/PitchPerfect/releases/tag/android-v1.1.0-preview)
 
 ## Try it in a minute
 
-1. Choose **Interview** and select **Custom question**. Ask “How did your team reduce the lunch queue?”
+1. Choose **Interview**. Enter a target role to generate a question, or select **Custom question** to try this example. Ask “How did your team reduce the lunch queue?”
 2. Choose **Record answer**. Say “Basically, we had a long queue at our college canteen. I mean, we opened another counter. Basically, we cut the wait from ten minutes to five.”
 3. Check the transcript and choose **Coach my answer**. Use the exercise to revise the answer, then choose **Rehearse this version** or take the **Panel follow-up**.
 
@@ -16,7 +16,7 @@ Try a second answer that leaves out your own contribution. An interviewer can no
 
 ## How OpenUI shapes the session
 
-The web app is the **Application** entry for [Burn The Chat](https://www.burnthechat.com/). The model answers in [OpenUI Lang](https://www.openui.com/docs/getting-started). Each `Workshop` gives the speaker one action, an editable draft and a follow-up that starts the next take.
+The web app is the **Application** entry for [Burn The Chat](https://www.burnthechat.com/). The model answers in [OpenUI Lang](https://www.openui.com/docs/getting-started). The [opening question](src/app/api/question/program.ts) becomes a `PanelQuestion` after you choose a subject. Each `Workshop` gives the speaker one action, an editable draft and a follow-up that starts the next take.
 
 | What the speaker needs | What the generated tool lets them do |
 | --- | --- |
@@ -51,8 +51,10 @@ For a Chrome check using the bundled recording, install ffmpeg and Chrome, then 
 ## Speech and privacy on the web
 
 - Recording requires HTTPS or localhost. Browser dictation may send audio to the browser vendor’s speech service. If the transcript is empty and a recording is available, **Transcribe on device** downloads the Indian English Vosk model on demand (about 36 MB).
+- **Generating a question** sends your topic, panel, time limit, recent delivery summaries and previous standard or generated questions to the server and may use the OpenUI gateway. It excludes the current draft and audio.
 - **Coach my answer** sends text, panel context, recent questions and delivery summaries to the app server, which may forward them to the gateway. The coaching request excludes the audio clip. A local drill can appear after a network request.
-- **History** keeps up to 40 summaries in this browser, including dates, panel, standard question and counts. It omits transcripts, custom question text and audio. Use **History → Clear history** to remove the summaries.
+- **Switching panels** can reuse an unused generated opening in the current session. Starting an answer consumes the preview. Choosing **New question** requests a fresh one.
+- **History** keeps up to 40 summaries in this browser, including dates, panel, exercise type and counts. Topics and generated questions stay in session memory. It omits transcripts, custom question text and audio. Use **History → Clear history** to remove the summaries.
 
 ## Android companion
 
@@ -63,7 +65,13 @@ For a Chrome check using the bundled recording, install ffmpeg and Chrome, then 
   <img alt="Optional camera in a live interview" width="23%" src="public/screens/live-setup.webp">
 </p>
 
-**Sparring** puts you in a three-question interview. Pick a panel and pressure level. Listen to the question, answer aloud and pause to hand the floor back. A team answer can lead to a question about your contribution. A survey result can lead to a question about who was left out. Turn on the front camera for local framing and posture tips.
+**Android 1.1.0** runs as a guest and installs alongside 1.0.1. Your older preview keeps its own data. The optional Gemma model downloads separately.
+
+**Sparring** lets you pick a [panel](docs/sparring-sources.md), topic, pressure level and 1, 2, 3 or 5 minutes of speaking time. Pip’s questions and processing time don’t use up the clock. Listen to the question, answer aloud and pause to hand the floor back. A team answer can lead to a question about your contribution. A survey result can lead to a question about who was left out. Turn on the front camera for local framing and posture tips.
+
+**How Pip asks the next question**
+
+On a supported phone, [Gemma](android/app/src/main/java/com/honeypotato/pitchperfect/InterviewGeneration.kt) writes the opening and uses your latest answer, recent questions and delivery cues to decide what to ask next. Try giving two different answers to the same opening. If the model is unavailable, you can choose guided prompts.
 
 **Start drill** chooses the first warm-up for your selected mode. Future picks use your practice goal, speaking patterns and feedback. A drill you found difficult can return with different material. Guided reading exercises keep a set order.
 

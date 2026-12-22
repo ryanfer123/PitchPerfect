@@ -78,6 +78,9 @@ internal class Gemma(private val context:Context,private val enableAudio:Boolean
         return generate(prompt,42,9,{it.trim()},{},wav,true).text
     }
 
+    suspend fun composeQuestion(prompt:String,seed:Int,english:Boolean):String =
+        generate(prompt,seed,if(english)48 else 80,{it.trim()},{},creative=true).text
+
     suspend fun answer(prompt:String, seed:Int=42, onText:(String)->Unit={}):LocalReply =
         generate(prompt, seed, 160, ::coachingTurn, onText)
 
@@ -86,7 +89,8 @@ internal class Gemma(private val context:Context,private val enableAudio:Boolean
 
     @OptIn(com.google.ai.edge.litertlm.ExperimentalApi::class)
     private suspend fun generate(prompt: String, seed: Int, limit: Int, format: (String) -> String,
-                                onText: (String) -> Unit,audio:ByteArray?=null,greedy:Boolean=false,image:ByteArray?=null): LocalReply =
+                                onText: (String) -> Unit,audio:ByteArray?=null,greedy:Boolean=false,image:ByteArray?=null,
+                                creative:Boolean=false): LocalReply =
         withContext(dispatcher) {
             gate.withLock {
                 check(ready(context))
@@ -95,7 +99,7 @@ internal class Gemma(private val context:Context,private val enableAudio:Boolean
                 val active=engine ?: load().also{engine=it}
                 val loaded=SystemClock.elapsedRealtime()
                 currentCoroutineContext().ensureActive()
-                val config=ConversationConfig(samplerConfig=if(greedy)SamplerConfig(topK=1,topP=1.0,temperature=0.1,seed=seed) else SamplerConfig(topK=20,topP=0.9,temperature=0.25,seed=seed))
+                val config=ConversationConfig(samplerConfig=if(greedy)SamplerConfig(topK=1,topP=1.0,temperature=0.1,seed=seed) else SamplerConfig(topK=20,topP=0.9,temperature=if(creative)0.65 else 0.25,seed=seed))
                 active.createConversation(config).use { chat ->
                     val result=StringBuilder()
                     var first=0L
