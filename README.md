@@ -23,11 +23,13 @@ The web app is the **Application** entry for [Burn The Chat](https://www.burnthe
 | Fewer repeated phrases | **Trim** removes selected phrases and can restore the original. |
 | A clearer sequence | **Story** lets them re-record, edit or reorder individual beats. |
 | A missing example or decision | **Detail** lets them speak the missing fact, check the transcript and add it to the draft. |
-| More space between ideas | **Rhythm** lets them record the answer one thought at a time. |
+| More space between ideas | **Rhythm** lets them record and replay one thought at a time without changing the answer. |
 
 The [coaching logic](src/lib/coach.ts) combines wording, recent questions and practice patterns for the selected panel. Recorded answers can also supply estimated pace and pauses. These cues guide the exercise and difficulty. They cannot measure confidence or verify subject knowledge.
 
-The [Next.js route](src/app/api/coach/route.ts) sends a structured request to the OpenUI Gateway. The [validator](src/lib/validate.ts) parses the response, checks the component tree and rejects issues such as new numbers or repeated questions. The [renderer](src/app/studio/page.tsx) uses only the [registered React components](src/lib/library.tsx). With no gateway key, a timeout, rate limiting or a rejected response, rules build an OpenUI exercise labelled **Local drill**. Review suggestions for accuracy before rehearsing.
+The [Next.js route](src/app/api/coach/route.ts) sends a structured request to the OpenUI Gateway. The [validator](src/lib/validate.ts) parses the response, checks the component tree and rejects issues such as new numbers or repeated questions. The [renderer](src/app/studio/page.tsx) uses only the [registered React components](src/lib/library.tsx). With no gateway key, a timeout, rate limiting or a rejected response, rules build an OpenUI exercise labelled **Local drill**, and a topic gets a built-in question labelled **Local question**. Review suggestions for accuracy before rehearsing.
+
+After **Rehearse this version**, the next review shows **Since your last take** with the change in words, possible fillers and pace. Pace needs two recorded takes. The comparison stays in memory until the speaker changes question or leaves the studio.
 
 ## Run the web app
 
@@ -46,11 +48,13 @@ npm start
 
 `generate` copies the browser speech worker and regenerates the [OpenUI spec](src/generated/spec.json). Development and production builds run it automatically. The Node tests exercise coaching rules and fallback programs without making paid requests.
 
+For the studio checks that run on every pull request, run `npm install --no-save --package-lock=false playwright`, `npx playwright install chromium` and `node scripts/check-studio.mjs http://127.0.0.1:3000` with the server running. They simulate the microphone, dictation and OpenUI at desktop and phone sizes, so they need no key.
+
 For a Chrome check using the bundled recording, install ffmpeg and Chrome, then run `npm install --no-save --package-lock=false playwright` and `node scripts/check-browser.mjs http://127.0.0.1:3000` with the server running. This exercises a simulated microphone, Indian English transcription, an OpenUI edit, the next question and history reset. Set `REQUIRE_GATEWAY=1` for a live model check.
 
 ## Speech and privacy on the web
 
-- Recording requires HTTPS or localhost. Browser dictation may send audio to the browser vendor’s speech service. If the transcript is empty and a recording is available, **Transcribe on device** downloads the Indian English Vosk model on demand (about 36 MB).
+- Recording requires HTTPS or localhost. Browser dictation may send audio to the browser vendor’s speech service. Dictation restarts if the browser ends it early. If the transcript is empty or words may be missing, and a recording is available, **Transcribe on device** downloads the Indian English Vosk model on demand (about 36 MB).
 - **Generating a question** sends your topic, panel, time limit, recent delivery summaries and previous standard or generated questions to the server and may use the OpenUI gateway. It excludes the current draft and audio.
 - **Coach my answer** sends text, panel context, recent questions and delivery summaries to the app server, which may forward them to the gateway. The coaching request excludes the audio clip. A local drill can appear after a network request.
 - **Switching panels** can reuse an unused generated opening in the current session. Starting an answer consumes the preview. Choosing **New question** requests a fresh one.

@@ -43,6 +43,8 @@ import {
   cues,
   behaviour,
 } from "@/lib/coach";
+import { compare, measure, type Take } from "@/lib/compare";
+import { localQuestion } from "./local";
 import { TopicSetup } from "./topic";
 import styles from "./topic.module.css";
 import {
@@ -142,7 +144,9 @@ function Wave({ levels }: { levels: number[] }) {
 export default function Studio() {
   const [topics, setTopics] = useState<Partial<Record<Mode, string>>>({});
   const [choosing, setChoosing] = useState(true);
-  const [failed, setFailed] = useState(false);
+  // The reviewed take that the current rehearsal is trying to improve.
+  const [before, setBefore] = useState<Take | null>(null);
+  const [gap, setGap] = useState(false);
   const [offlineBusy, setOfflineBusy] = useState(false);
   const [mode, setMode] = useState<Mode>("Interview"),
     [question, setQuestion] = useState(""),
@@ -200,7 +204,6 @@ export default function Studio() {
     ) => {
       pendingQuestion.current?.abort();
       setChoosing(false);
-      setFailed(false);
       const past = seen.current[m] ?? [];
       const recent = log.filter((h) => h.mode === m);
       const context = practiceContext(
@@ -232,16 +235,12 @@ export default function Studio() {
             text = openings.current.accept(context, data);
           }
         } catch {
-          // Keep the selected panel usable if the connection drops.
+          // A local question keeps the panel usable without a connection.
         }
         if (controller.signal.aborted) return;
       }
-      if (!text) {
-        setFailed(true);
-        setChoosing(true);
-        return;
-      }
-      setOrigin("gateway");
+      setOrigin(text ? "gateway" : "local");
+      text ??= localQuestion(m, topic, past);
       seen.current[m] = [text, ...past.filter((q) => q !== text)].slice(0, 8);
       setQuestion(text);
     },
@@ -325,6 +324,8 @@ export default function Studio() {
     setPhase("ready");
     setScript("");
     setLevels([]);
+    setBefore(null);
+    setGap(false);
   }
   function select(m: Mode, q: string, kind: Origin = "custom") {
     pendingQuestion.current?.abort();
@@ -332,7 +333,6 @@ export default function Studio() {
     window.scrollTo(0, 0);
     setMode(m);
     setChoosing(false);
-    setFailed(false);
     setQuestion(q);
     setOrigin(kind);
     setPrior(kind === "follow" ? [...prior, question].slice(-6) : []);
@@ -344,7 +344,6 @@ export default function Studio() {
     reset();
     setMode(m);
     setChoosing(true);
-    setFailed(false);
     setQuestion("");
     setPrior([]);
     save("pp.mode", m);
@@ -394,6 +393,7 @@ export default function Studio() {
       ]);
       if (t) {
         setAnswer(t);
+        setGap(false);
         setInfo("Check the transcript before you send it.");
       } else
         setInfo("No clear words detected. Play the take back or try typing.");
@@ -414,6 +414,7 @@ export default function Studio() {
     setPauses(0);
     setLevels([]);
     setClip("");
+    setGap(false);
     setPhase("permission");
     capture.current = record(
       limit,
@@ -423,17 +424,20 @@ export default function Studio() {
         setSeconds(s);
         setLevels((a) => [...a.slice(-96), level]);
       },
-      (text, s, p, b, msg) => {
+      (text, s, p, b, msg, missed) => {
         capture.current = null;
         setSeconds(s);
         setPauses(p);
         setAnswer(text);
         if (b) setClip(URL.createObjectURL(b));
+        setGap(missed && !!b);
         setInfo(
-          msg ||
-            (!text
-              ? "No clear transcript. Type your answer or record again."
-              : ""),
+          missed && text && b
+            ? "Dictation paused during this take, so some words may be missing. Play it back and check."
+            : msg ||
+                (!text
+                  ? "No clear transcript. Type your answer or record again."
+                  : ""),
         );
         setPhase("typing");
       },
@@ -605,7 +609,6 @@ export default function Studio() {
                     initial={topics[mode] ?? ""}
                     generate={generateTopic}
                     custom={openCustom}
-                    error={failed}
                   />
                 ) : (
                   <>
@@ -700,7 +703,7 @@ export default function Studio() {
                   {clip && (
                     <div className="playback">
                       <audio src={clip} controls />
-                      {!answer.trim() && (
+                      {(gap || !answer.trim()) && (
                         <button
                           className="light"
                           disabled={offlineBusy}
@@ -857,19 +860,29 @@ export default function Studio() {
               {pace(input) ? " · " + pace(input) + " wpm" : ""}
               {source === "local" ? " · Local drill" : " · OpenUI"}
             </div>
+            {before && (
+              <div
+                className="since"
+                role="group"
+                aria-label="Since your last take"
+              >
+                <strong>Since your last take</strong>
+                {compare(before, measure(input)).map((row) => (
+                  <span key={row.label}>
+                    {row.before} → {row.after} {row.label}
+                  </span>
+                ))}
+              </div>
+            )}
             <TakeContext.Provider
               value={{
                 original: answer.trim(),
                 draft,
                 change: setDraft,
                 next: (q) => select(mode, q, "follow"),
-                recordLine: (line) => {
-                  setScript(line);
-                  start();
-                  window.scrollTo(0, 0);
-                },
                 useDraft: () => {
                   reset();
+                  setBefore(measure(input));
                   setScript(draft);
                   window.scrollTo(0, 0);
                 },
@@ -1020,6 +1033,7 @@ export default function Studio() {
                 onClick={() => {
                   openings.current.clear();
                   setHistory([]);
+                  setBefore(null);
                   save(storage, []);
                   seen.current = {};
                   save(openingStorage, {});

@@ -26,13 +26,11 @@ export function TopicSetup({
   initial,
   generate,
   custom,
-  error,
 }: {
   mode: PanelMode;
   initial: string;
   generate: (topic: string) => void;
   custom: () => void;
-  error: boolean;
 }) {
   const [draft, setDraft] = useState(initial);
   const { heading, placeholder, examples } = choices[mode];
@@ -73,12 +71,6 @@ export function TopicSetup({
           </button>
         ))}
       </div>
-      {error && (
-        <p role="status">
-          Pip couldn’t prepare a question on this topic. Try again or write your
-          own.
-        </p>
-      )}
       <div className={styles.buttons}>
         <button className="primary" disabled={!parsed.success}>
           Generate question <ArrowRight />
