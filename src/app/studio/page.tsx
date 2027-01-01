@@ -432,8 +432,9 @@ export default function Studio() {
         if (b) setClip(URL.createObjectURL(b));
         setGap(missed && !!b);
         setInfo(
-          missed && text && b
-            ? "Dictation paused during this take, so some words may be missing. Play it back and check."
+          missed && text
+            ? "Dictation paused during this take, so some words may be missing. " +
+                (b ? "Play it back and check." : "Check the transcript.")
             : msg ||
                 (!text
                   ? "No clear transcript. Type your answer or record again."

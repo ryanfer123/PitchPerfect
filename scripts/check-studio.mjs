@@ -108,6 +108,20 @@ const checks = {
       await fits(page, "Gap warning");
     },
   },
+  "a gap is flagged even when the browser cannot save audio": {
+    dictation: { lines: ["We had a long queue", "after that"], slow: 2500 },
+    async run(page) {
+      await page.evaluate(() => {
+        window.MediaRecorder = undefined;
+      });
+      await ask(page);
+      await press(page, "Record answer");
+      await page.getByText("after that").waitFor();
+      await press(page, "Finish answer");
+      await page.getByText(/some words may be missing. Check/).waitFor();
+      assert.equal(await page.getByText(/Play it back/).count(), 0);
+    },
+  },
   "a second take is compared with the one before": {
     async run(page) {
       await page.route("**/api/coach", reply(detail));
