@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Check, Mic, Square, X } from "lucide-react";
 import { record } from "../app/recorder";
 import { transcribe } from "../app/local";
@@ -6,9 +6,11 @@ import { transcribe } from "../app/local";
 type Props = {
   action: string;
   prompt: string;
-  limit: number;
-  onUse: (words: string) => void;
-};
+} & (
+  | { limit: number; onUse: (words: string) => void; onClip?: undefined }
+  // Keep only the sound. Nothing is transcribed.
+  | { onClip: (clip: Blob) => void; limit?: undefined; onUse?: undefined }
+);
 
 export function Retake(props: Props) {
   const [open, setOpen] = useState(false);
@@ -29,8 +31,9 @@ export function Retake(props: Props) {
 function TakeSheet({
   action,
   prompt,
-  limit,
+  limit = 0,
   onUse,
+  onClip,
   dismiss,
 }: Props & { dismiss: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -50,6 +53,12 @@ function TakeSheet({
     return () => el.close();
   }, []);
 
+  const clipOnly = !!onClip;
+  const keep = useEffectEvent((blob: Blob) => {
+    onClip?.(blob);
+    dismiss();
+  });
+
   useEffect(() => {
     let finished = false;
     window.speechSynthesis?.cancel();
@@ -59,20 +68,29 @@ function TakeSheet({
       () => setPhase("listening"),
       setWords,
       (_, elapsed) => setSeconds(elapsed),
-      (text, _, __, blob, issue) => {
+      (text, _, __, blob, issue, gap) => {
         if (finished) return;
         finished = true;
+        if (clipOnly && blob) {
+          keep(blob);
+          return;
+        }
         setWords(text);
-        setClip(text ? null : blob);
+        setClip(text && !gap ? null : blob);
         setMessage(
-          text
-            ? ""
-            : blob
-              ? "No transcript yet. Try on-device recognition or type below."
-              : issue || "No words detected. Try again or type below.",
+          clipOnly
+            ? "Nothing was recorded. Check microphone access and try again."
+            : text
+              ? gap
+                ? "Dictation paused, so some words may be missing."
+                : ""
+              : blob
+                ? "No transcript yet. Try on-device recognition or type below."
+                : issue || "No words detected. Try again or type below.",
         );
         setPhase("review");
       },
+      !clipOnly,
     );
     recorder.current = session;
     const hide = () => {
@@ -88,7 +106,7 @@ function TakeSheet({
       session.cancel();
       document.removeEventListener("visibilitychange", hide);
     };
-  }, [take]);
+  }, [take, clipOnly]);
 
   async function local() {
     if (!clip) return;
@@ -139,13 +157,15 @@ function TakeSheet({
         </div>
         {review ? (
           <>
-            <textarea
-              rows={3}
-              aria-label="Spoken words"
-              value={words}
-              onChange={(e) => setWords(e.target.value)}
-            />
-            {words.length > limit && (
+            {!clipOnly && (
+              <textarea
+                rows={3}
+                aria-label="Spoken words"
+                value={words}
+                onChange={(e) => setWords(e.target.value)}
+              />
+            )}
+            {!clipOnly && words.length > limit && (
               <p>Shorten this by {words.length - limit} characters to fit.</p>
             )}
             {clip && (
@@ -154,16 +174,18 @@ function TakeSheet({
               </button>
             )}
             <div className="takeActions">
-              <button
-                className="primary"
-                disabled={!words.trim() || words.length > limit}
-                onClick={() => {
-                  onUse(words.trim());
-                  dismiss();
-                }}
-              >
-                <Check /> Use these words
-              </button>
+              {onUse && (
+                <button
+                  className="primary"
+                  disabled={!words.trim() || words.length > limit}
+                  onClick={() => {
+                    onUse(words.trim());
+                    dismiss();
+                  }}
+                >
+                  <Check /> Use these words
+                </button>
+              )}
               <button
                 onClick={() => {
                   setPhase("starting");
@@ -195,7 +217,9 @@ function TakeSheet({
           )
         )}
         <p className="privacy">
-          Dictation may use your browser’s speech service.
+          {clipOnly
+            ? "This clip stays in this tab until you leave the exercise."
+            : "Dictation may use your browser’s speech service."}
         </p>
       </div>
     </dialog>

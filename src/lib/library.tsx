@@ -1,6 +1,12 @@
 import { Retake } from "./retake";
 import { cut, locate } from "./coach";
-import React, { createContext, useContext, useState } from "react";
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { createLibrary, defineComponent } from "@openuidev/react-lang";
 import { z } from "zod";
 import {
@@ -8,7 +14,6 @@ import {
   ArrowUp,
   ArrowRight,
   Check,
-  Mic,
   Scissors,
   ListOrdered,
   Plus,
@@ -21,7 +26,6 @@ type Tools = {
   draft: string;
   change: (t: string) => void;
   next: (q: string) => void;
-  recordLine: (line: string) => void;
   useDraft: () => void;
 };
 export const TakeContext = createContext<Tools | null>(null);
@@ -208,7 +212,17 @@ const Trim = defineComponent({
 });
 function RhythmEditor({ chunks }: { chunks: string[] }) {
   const [i, set] = useState(0);
-  const { recordLine } = useTake();
+  const [clips, setClips] = useState<Record<number, string>>({});
+  const urls = useRef<Record<number, string>>({});
+  useEffect(() => {
+    const held = urls.current;
+    return () => Object.values(held).forEach((url) => URL.revokeObjectURL(url));
+  }, []);
+  function keep(beat: number, clip: Blob) {
+    if (urls.current[beat]) URL.revokeObjectURL(urls.current[beat]);
+    urls.current[beat] = URL.createObjectURL(clip);
+    setClips({ ...urls.current });
+  }
   return (
     <section className="tool rhythmTool">
       <Heading icon={<AudioLines />}>Speak in beats</Heading>
@@ -228,9 +242,19 @@ function RhythmEditor({ chunks }: { chunks: string[] }) {
       <p className="chunk" aria-live="polite" key={i}>
         {chunks[i]}
       </p>
-      <button className="bare" onClick={() => recordLine(chunks[i])}>
-        <Mic /> Record this beat
-      </button>
+      <Retake
+        action={clips[i] ? "Record again" : "Record this beat"}
+        prompt={chunks[i]}
+        onClip={(clip) => keep(i, clip)}
+      />
+      {clips[i] && (
+        <audio
+          key={clips[i]}
+          aria-label={"Your recording of beat " + (i + 1)}
+          src={clips[i]}
+          controls
+        />
+      )}
       <button className="light" onClick={() => set((i + 1) % chunks.length)}>
         {i + 1 === chunks.length ? "Repeat drill" : "Next beat"} · {i + 1}/
         {chunks.length}

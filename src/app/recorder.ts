@@ -1,16 +1,4 @@
-type Recognition = {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  start: () => void;
-  stop: () => void;
-  abort: () => void;
-  onresult: (e: {
-    results: ArrayLike<ArrayLike<{ transcript: string }>>;
-  }) => void;
-  onend: () => void;
-  onerror: (e: { error: string }) => void;
-};
+import { dictate, type Recognition } from "./dictation";
 type RecWindow = Window & {
   webkitSpeechRecognition?: new () => Recognition;
   SpeechRecognition?: new () => Recognition;
@@ -26,11 +14,14 @@ export function record(
     p: number,
     blob: Blob | null,
     msg: string,
+    gap: boolean,
   ) => void,
+  // A drill that only needs the sound never opens a speech service.
+  dictation = true,
 ) {
   const w = window as RecWindow,
     C = w.SpeechRecognition ?? w.webkitSpeechRecognition;
-  let rec: Recognition | undefined,
+  let rec: ReturnType<typeof dictate> | undefined,
     media: MediaStream | undefined,
     audio: AudioContext | undefined,
     writer: MediaRecorder | undefined;
@@ -55,10 +46,11 @@ export function record(
   function end(cancel = false) {
     if (closed) return;
     closed = true;
-    try {
-      rec?.abort();
-    } catch {}
+    rec?.abort();
     function ready() {
+      if (rec?.blocked())
+        issue =
+          "Auto-transcription stopped. You can play back your take and edit the words.";
       if (!cancel)
         finish(
           text.trim(),
@@ -66,6 +58,7 @@ export function record(
           pauses,
           chunks.length ? new Blob(chunks, { type: chunks[0].type }) : null,
           issue,
+          rec?.gap() ?? false,
         );
     }
     if (writer?.state === "recording") {
@@ -86,11 +79,7 @@ export function record(
       return;
     }
     timeout = setTimeout(() => end(), 850);
-    try {
-      rec.stop();
-    } catch {
-      end();
-    }
+    rec.stop(() => end());
   }
   async function begin() {
     try {
@@ -112,34 +101,13 @@ export function record(
         };
         writer.start();
       }
-      if (C) {
-        rec = new C();
-        rec.lang = "en-IN";
-        rec.continuous = true;
-        rec.interimResults = true;
-        rec.onresult = (e) => {
-          if (closed) return;
-          text = Array.from(e.results, (r) => r[0]?.transcript)
-            .join(" ")
-            .trim()
-            .slice(0, 2400);
-          onText(text);
-        };
-        rec.onerror = (e) => {
-          if (!closed && !stopped && e.error !== "aborted")
-            issue =
-              "Auto-transcription stopped. You can play back your take and edit the words.";
-        };
-        rec.onend = () => {
-          if (!closed && stopped) end();
-        };
-        try {
-          rec.start();
-        } catch {
-          issue = "Please type what you said after recording.";
-          rec = undefined;
-        }
-      } else
+      if (C && dictation) {
+        rec = dictate(C, (t) => {
+          text = t;
+          onText(t);
+        });
+        rec.start();
+      } else if (dictation)
         issue =
           "Try on-device transcription or type along with your recording.";
       started = performance.now();
@@ -160,6 +128,7 @@ export function record(
             samples.reduce((a, b) => a + b * b, 0) / samples.length,
           );
           if (level > 0.025) {
+            rec?.sound();
             if (voiced && quiet && now - quiet > 2000) pauses++;
             quiet = 0;
             voiced = true;
